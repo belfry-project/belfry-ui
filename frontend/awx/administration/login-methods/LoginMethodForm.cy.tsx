@@ -72,7 +72,7 @@ describe('CreateLoginMethod', () => {
     cy.contains('label', 'Client secret').should('be.visible');
     cy.contains('button', 'Create login method').click();
     cy.contains('Name is required');
-    cy.contains('Issuer URL is required');
+    cy.contains('Issuer url is required');
     cy.contains('Client secret is required');
   });
 

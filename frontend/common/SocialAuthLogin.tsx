@@ -73,6 +73,7 @@ function SocialAuthLink(props: { option: AuthOption; nextPath?: string | null })
       variant="secondary"
       icon={<Icon />}
       isBlock
+      style={{ whiteSpace: 'normal', overflowWrap: 'anywhere' }}
     >
       {label}
     </Button>

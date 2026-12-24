@@ -1,4 +1,5 @@
 import {
+  Alert,
   BackgroundImage,
   Brand,
   Login,
@@ -10,7 +11,7 @@ import {
   LoginMainHeader,
 } from '@patternfly/react-core';
 import { ExclamationCircleIcon } from '@patternfly/react-icons';
-import { ReactNode, useCallback, useEffect, useState } from 'react';
+import { ReactNode, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
 import styled from 'styled-components';
@@ -121,14 +122,10 @@ export function AnsibleLogin(props: {
 
   // The server sends the user back with ?auth_failed=<code> when a login through an external login method fails
   const authFailed = queryParams.get('auth_failed');
-  const hasAuthFailedFlag = queryParams.has('auth_failed');
-  useEffect(() => {
-    if (hasAuthFailedFlag) {
-      setHelperText(
-        <ErrorSpanStyled role="alert">{getAuthFailedMessage(authFailed, t)}</ErrorSpanStyled>
-      );
-    }
-  }, [hasAuthFailedFlag, authFailed, t]);
+  // Shown on its own: the failure of an external login says nothing about the username and password fields
+  const authFailedMessage = queryParams.has('auth_failed')
+    ? getAuthFailedMessage(authFailed, t)
+    : undefined;
 
   // Need to use component version of PatternFly's LoginPage
   // because we need to be able to use a component for the brand image
@@ -161,6 +158,16 @@ export function AnsibleLogin(props: {
           subtitle={props.loginSubtitle}
         />
         <LoginMainBody>
+          {authFailedMessage && (
+            <Alert
+              isInline
+              variant="danger"
+              title={authFailedMessage}
+              role="alert"
+              data-cy="auth-failed"
+              style={{ marginBottom: 16 }}
+            />
+          )}
           <LoginForm
             showHelperText={!!helperText}
             helperText={helperText}

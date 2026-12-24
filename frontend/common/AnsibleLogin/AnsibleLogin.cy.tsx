@@ -15,7 +15,7 @@ describe('AnsibleLogin', () => {
       path: '/',
       initialEntries: ['?auth_failed'],
     });
-    cy.get('[role="alert"]').should('contain', 'The login was refused');
+    cy.get('[data-cy="auth-failed"]').should('contain', 'The login was refused');
   });
 
   const codes: Record<string, string> = {
@@ -41,7 +41,9 @@ describe('AnsibleLogin', () => {
         path: '/',
         initialEntries: [`?auth_failed=${code}`],
       });
-      cy.get('[role="alert"]').should('contain', text);
+      cy.get('[data-cy="auth-failed"]').should('contain', text);
+      cy.get('#pf-login-username-id').should('not.have.attr', 'aria-invalid', 'true');
+      cy.get('.pf-m-error').should('not.exist');
     });
   }
 
@@ -60,6 +62,24 @@ describe('AnsibleLogin', () => {
         '/api/social/login/c2fb6cab-7eb2-4657-9a49-70baf079c396/?next=%2Fjobs%2Ftemplates'
       );
     cy.get('[data-cy="social-auth-entra_id"]').should('contain', 'Company Entra');
+  });
+
+  it('shows a long login method name without breaking the layout', () => {
+    cy.mount(
+      <AnsibleLogin
+        loginApiUrl="/login"
+        brandImgAlt=""
+        onSuccess={() => {}}
+        authOptions={[
+          {
+            name: 'Contoso Corporation Global Workforce Identity Platform (Production, Europe)',
+            login_url: '/x/',
+            type: 'entra_id',
+          },
+        ]}
+      />
+    );
+    cy.get('[data-cy="social-auth-entra_id"]').should('be.visible').and('contain', 'Contoso');
   });
 
   it('does not hand on a next that leaves the site', () => {

@@ -83,7 +83,7 @@ export function LoginMethods() {
       <PageHeader
         title={t('Login methods')}
         description={t(
-          'Let users log in with an identity provider such as Okta or Microsoft Entra ID. Local users with a password can always log in.'
+          'Let users log in with an identity provider such as Okta or Microsoft Entra ID.'
         )}
         headerActions={<ActivityStreamIcon type="authenticator" />}
       />

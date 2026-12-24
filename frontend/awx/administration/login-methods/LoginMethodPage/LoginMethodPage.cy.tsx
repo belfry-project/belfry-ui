@@ -35,10 +35,10 @@ describe('LoginMethodDetails', () => {
       'have.value',
       'https://belfry.example.org/api/social/complete/c2fb6cab-7eb2-4657-9a49-70baf079c392/'
     );
-    cy.get('[data-cy="callback-url-alert"] button[aria-label="Copy to clipboard"]').should(
-      'be.visible'
-    );
-    cy.contains('Linked users').parent().should('contain', '4');
+    cy.get('[data-cy="callback-url-alert"] button[aria-label="Copy"]').should('be.visible');
+    cy.contains('dt', 'Linked users')
+      .closest('.pf-v5-c-description-list__group')
+      .should('contain', '4');
   });
 });
 
