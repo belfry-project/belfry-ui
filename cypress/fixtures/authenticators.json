@@ -33,15 +33,9 @@
         "KEY": "0oa1abc",
         "CALLBACK_URL": "https://belfry.example.org/api/social/complete/c2fb6cab-7eb2-4657-9a49-70baf079c391/",
         "GROUPS_CLAIM": "groups",
-        "JWT_ALGORITHMS": [
-          "RS256"
-        ],
+        "JWT_ALGORITHMS": ["RS256"],
         "LINK_EXISTING_USERS": false,
-        "SCOPE": [
-          "openid",
-          "profile",
-          "email"
-        ],
+        "SCOPE": ["openid", "profile", "email"],
         "SECRET": "$encrypted$",
         "USERNAME_KEY": "preferred_username"
       },
@@ -81,15 +75,9 @@
         "KEY": "7a1d3c2e-0000-4000-8000-000000000000",
         "CALLBACK_URL": "https://belfry.example.org/api/social/complete/c2fb6cab-7eb2-4657-9a49-70baf079c392/",
         "GROUPS_CLAIM": "groups",
-        "JWT_ALGORITHMS": [
-          "RS256"
-        ],
+        "JWT_ALGORITHMS": ["RS256"],
         "LINK_EXISTING_USERS": false,
-        "SCOPE": [
-          "openid",
-          "profile",
-          "email"
-        ],
+        "SCOPE": ["openid", "profile", "email"],
         "SECRET": "$encrypted$",
         "USERNAME_KEY": "preferred_username"
       },
@@ -128,15 +116,9 @@
         "KEY": "belfry",
         "CALLBACK_URL": "https://belfry.example.org/api/social/complete/c2fb6cab-7eb2-4657-9a49-70baf079c393/",
         "GROUPS_CLAIM": "groups",
-        "JWT_ALGORITHMS": [
-          "RS256"
-        ],
+        "JWT_ALGORITHMS": ["RS256"],
         "LINK_EXISTING_USERS": false,
-        "SCOPE": [
-          "openid",
-          "profile",
-          "email"
-        ],
+        "SCOPE": ["openid", "profile", "email"],
         "SECRET": "$encrypted$",
         "USERNAME_KEY": "preferred_username"
       },
