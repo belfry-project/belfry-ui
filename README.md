@@ -4,6 +4,8 @@ The web UI of [Belfry](https://github.com/belfry-project/belfry), the community 
 
 This repository is a continuation of [Ansible UI](https://github.com/ansible/ansible-ui) (its `main` branch as of September 2024), which also contains the UIs for Automation Hub and Event-Driven Ansible. Those are kept as they are but are not built or published by Belfry.
 
+**Coming from AWX 24.6.1? [Read what changes](https://belfry-project.github.io/docs/changes-since-awx/)**, including what is different in the web UI.
+
 AWX and Ansible are trademarks of Red Hat, Inc. Belfry is not affiliated with or endorsed by Red Hat, Inc.; the Belfry build does not use the AWX logo.
 
 - [Getting Started](#getting-started)
