@@ -44,6 +44,14 @@ export function getAuthFailedMessage(code: string | null | undefined, t: TFuncti
       return t(
         'The identity provider answered with data that does not match the settings of this login method. Tell an administrator.'
       );
+    case 'site_url_misconfigured':
+      return t(
+        'The address of this site is not set up for logins yet. An administrator has to set the base URL of the service in the system settings.'
+      );
+    case 'federated_token_unavailable':
+      return t(
+        'This login method could not identify itself to Microsoft Entra ID. Tell an administrator to check its federated credential.'
+      );
     case 'account_conflict':
       return t('Your account could not be created. Tell an administrator.');
     default:
