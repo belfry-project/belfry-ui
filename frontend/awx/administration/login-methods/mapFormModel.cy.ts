@@ -1,3 +1,4 @@
+import { getLinkedUserCount } from './loginMethodUsage';
 import { describeTriggers, getDefaultMapValues, toMapPayload, toTriggers } from './mapFormModel';
 import { t } from 'i18next';
 
@@ -63,5 +64,17 @@ describe('mapFormModel', () => {
   it('describes triggers', () => {
     expect(describeTriggers({ never: {} }, t)).to.equal('Nobody');
     expect(describeTriggers({ groups: { has_not: ['x'] } }, t)).to.equal('Groups in none of: x');
+  });
+});
+
+describe('getLinkedUserCount', () => {
+  it('asks with provider__id, the filter that counts correctly', () => {
+    cy.intercept('GET', '/api/v2/users/*', (req) => {
+      const ok = req.url.includes('authenticator_users__provider__id=2');
+      req.reply({ count: ok ? 3 : 0, results: [] });
+    });
+    cy.wrap(null)
+      .then(() => getLinkedUserCount(2))
+      .should('equal', 3);
   });
 });

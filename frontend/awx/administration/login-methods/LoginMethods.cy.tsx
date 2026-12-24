@@ -55,7 +55,7 @@ describe('LoginMethods', () => {
     });
 
     it('says how many users are linked', () => {
-      cy.intercept('GET', '/api/v2/users/?authenticator_users__provider=2*', {
+      cy.intercept('GET', '/api/v2/users/?authenticator_users__provider__id=2*', {
         body: { count: 7, next: null, previous: null, results: [] },
       });
       cy.intercept('GET', '/api/v2/settings/authentication/', { DISABLE_LOCAL_AUTH: false });
@@ -83,7 +83,7 @@ describe('LoginMethods', () => {
           results: [{ id: 2, name: 'Company Entra ID', type: 'x', enabled: true, order: 2 }],
         },
       });
-      cy.intercept('GET', '/api/v2/users/?authenticator_users__provider=2*', {
+      cy.intercept('GET', '/api/v2/users/?authenticator_users__provider__id=2*', {
         body: { count: 0, next: null, previous: null, results: [] },
       });
       cy.intercept('GET', '/api/v2/settings/authentication/', { DISABLE_LOCAL_AUTH: true });

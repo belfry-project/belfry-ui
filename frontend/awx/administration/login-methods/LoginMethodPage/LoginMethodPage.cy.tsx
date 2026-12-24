@@ -13,7 +13,7 @@ describe('LoginMethodDetails', () => {
     cy.intercept('GET', '/api/v2/authenticator_plugins/', {
       fixture: 'authenticator_plugins.json',
     });
-    cy.intercept('GET', '/api/v2/users/?authenticator_users__provider=2*', {
+    cy.intercept('GET', '/api/v2/users/?authenticator_users__provider__id=2*', {
       body: { count: 4, next: null, previous: null, results: [] },
     });
     cy.mount(
