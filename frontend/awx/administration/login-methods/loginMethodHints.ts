@@ -44,6 +44,7 @@ function commonFields(t: TFunction): Record<string, LoginMethodFieldHint> {
     },
     GROUPS_CLAIM: {
       label: t('Groups claim'),
+      placeholder: 'groups',
       help: t(
         'The claim in the identity token that holds the groups of the user. Mappings that trigger on groups use this claim.'
       ),
@@ -97,6 +98,7 @@ export function getTypeHints(type: string, t: TFunction): LoginMethodTypeHints {
           },
           GROUPS_CLAIM: {
             label: t('Groups claim'),
+            placeholder: 'groups',
             help: GROUPS_ENTRA_HELP(t),
           },
           LINK_EXISTING_USERS: {

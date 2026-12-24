@@ -1,13 +1,17 @@
+import { SWRConfig } from 'swr';
 import { AwxActiveUserContext } from '../common/useAwxActiveUser';
 import { AwxLogin } from './AwxLogin';
 
 function mountLogin(initialEntries = ['/']) {
   cy.mount(
-    <AwxActiveUserContext.Provider value={{ activeAwxUser: null }}>
-      <AwxLogin>
-        <div id="logged-in" />
-      </AwxLogin>
-    </AwxActiveUserContext.Provider>,
+    // a fresh cache for every test: the answer of ui_auth of an earlier test must not show up
+    <SWRConfig value={{ provider: () => new Map() }}>
+      <AwxActiveUserContext.Provider value={{ activeAwxUser: null }}>
+        <AwxLogin>
+          <div id="logged-in" />
+        </AwxLogin>
+      </AwxActiveUserContext.Provider>
+    </SWRConfig>,
     { path: '/', initialEntries }
   );
 }
