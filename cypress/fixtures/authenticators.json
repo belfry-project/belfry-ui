@@ -1,0 +1,149 @@
+{
+  "count": 3,
+  "next": null,
+  "previous": null,
+  "results": [
+    {
+      "id": 1,
+      "url": "/api/v2/authenticators/1/",
+      "related": {
+        "authenticator_maps": "/api/v2/authenticators/1/authenticator_maps/"
+      },
+      "summary_fields": {
+        "created_by": {
+          "id": 1,
+          "username": "admin"
+        },
+        "modified_by": {
+          "id": 1,
+          "username": "admin"
+        }
+      },
+      "name": "Okta",
+      "enabled": true,
+      "create_objects": true,
+      "remove_users": true,
+      "order": 1,
+      "type": "awx.external_auth.plugins.okta",
+      "slug": "c2fb6cab-7eb2-4657-9a49-70baf079c391",
+      "sso_login_url": "/api/social/login/c2fb6cab-7eb2-4657-9a49-70baf079c391/",
+      "auto_migrate_users_to": null,
+      "configuration": {
+        "ISSUER": "https://example.okta.com/oauth2/default",
+        "KEY": "0oa1abc",
+        "CALLBACK_URL": "https://belfry.example.org/api/social/complete/c2fb6cab-7eb2-4657-9a49-70baf079c391/",
+        "GROUPS_CLAIM": "groups",
+        "JWT_ALGORITHMS": [
+          "RS256"
+        ],
+        "LINK_EXISTING_USERS": false,
+        "SCOPE": [
+          "openid",
+          "profile",
+          "email"
+        ],
+        "SECRET": "$encrypted$",
+        "USERNAME_KEY": "preferred_username"
+      },
+      "created": "2026-12-24T10:00:00.000000Z",
+      "modified": "2026-12-24T10:00:00.000000Z",
+      "created_by": 1,
+      "modified_by": 1
+    },
+    {
+      "id": 2,
+      "url": "/api/v2/authenticators/2/",
+      "related": {
+        "authenticator_maps": "/api/v2/authenticators/2/authenticator_maps/"
+      },
+      "summary_fields": {
+        "created_by": {
+          "id": 1,
+          "username": "admin"
+        },
+        "modified_by": {
+          "id": 1,
+          "username": "admin"
+        }
+      },
+      "name": "Company Entra ID",
+      "enabled": true,
+      "create_objects": true,
+      "remove_users": true,
+      "order": 2,
+      "type": "awx.external_auth.plugins.entra_id",
+      "slug": "c2fb6cab-7eb2-4657-9a49-70baf079c392",
+      "sso_login_url": "/api/social/login/c2fb6cab-7eb2-4657-9a49-70baf079c392/",
+      "auto_migrate_users_to": null,
+      "configuration": {
+        "TENANT_ID": "11111111-2222-3333-4444-555555555555",
+        "CLOUD": "public",
+        "KEY": "7a1d3c2e-0000-4000-8000-000000000000",
+        "CALLBACK_URL": "https://belfry.example.org/api/social/complete/c2fb6cab-7eb2-4657-9a49-70baf079c392/",
+        "GROUPS_CLAIM": "groups",
+        "JWT_ALGORITHMS": [
+          "RS256"
+        ],
+        "LINK_EXISTING_USERS": false,
+        "SCOPE": [
+          "openid",
+          "profile",
+          "email"
+        ],
+        "SECRET": "$encrypted$",
+        "USERNAME_KEY": "preferred_username"
+      },
+      "created": "2026-12-24T10:00:00.000000Z",
+      "modified": "2026-12-24T10:00:00.000000Z",
+      "created_by": 1,
+      "modified_by": 1
+    },
+    {
+      "id": 3,
+      "url": "/api/v2/authenticators/3/",
+      "related": {
+        "authenticator_maps": "/api/v2/authenticators/3/authenticator_maps/"
+      },
+      "summary_fields": {
+        "created_by": {
+          "id": 1,
+          "username": "admin"
+        },
+        "modified_by": {
+          "id": 1,
+          "username": "admin"
+        }
+      },
+      "name": "Keycloak",
+      "enabled": false,
+      "create_objects": true,
+      "remove_users": true,
+      "order": 3,
+      "type": "awx.external_auth.plugins.oidc",
+      "slug": "c2fb6cab-7eb2-4657-9a49-70baf079c393",
+      "sso_login_url": "/api/social/login/c2fb6cab-7eb2-4657-9a49-70baf079c393/",
+      "auto_migrate_users_to": null,
+      "configuration": {
+        "ISSUER": "https://keycloak.example.org/realms/belfry",
+        "KEY": "belfry",
+        "CALLBACK_URL": "https://belfry.example.org/api/social/complete/c2fb6cab-7eb2-4657-9a49-70baf079c393/",
+        "GROUPS_CLAIM": "groups",
+        "JWT_ALGORITHMS": [
+          "RS256"
+        ],
+        "LINK_EXISTING_USERS": false,
+        "SCOPE": [
+          "openid",
+          "profile",
+          "email"
+        ],
+        "SECRET": "$encrypted$",
+        "USERNAME_KEY": "preferred_username"
+      },
+      "created": "2026-12-24T10:00:00.000000Z",
+      "modified": "2026-12-24T10:00:00.000000Z",
+      "created_by": 1,
+      "modified_by": 1
+    }
+  ]
+}

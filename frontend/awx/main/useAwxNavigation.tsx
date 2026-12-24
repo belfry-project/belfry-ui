@@ -7,12 +7,8 @@ import { AwxRoleDetails } from '../access/roles/AwxRoleDetails';
 import { AwxRolePage } from '../access/roles/AwxRolePage';
 import { AwxRoles } from '../access/roles/AwxRoles';
 import { CreateRole, EditRole } from '../access/roles/RoleForm';
-import { AwxSettings } from '../administration/settings/AwxSettings';
 import { AwxSettingsCategoryDetailsPage } from '../administration/settings/AwxSettingsCategoryDetails';
-import {
-  AwxSettingsCategoryForm,
-  AwxSettingsCategoryFormRoute,
-} from '../administration/settings/AwxSettingsCategoryForm';
+import { AwxSettingsCategoryForm } from '../administration/settings/AwxSettingsCategoryForm';
 import { Topology } from '../administration/topology/Topology';
 import { Reports } from '../analytics/Reports/Reports';
 import { SubscriptionUsage } from '../analytics/subscription-usage/SubscriptionUsage';
@@ -30,6 +26,7 @@ import { useAwxInstancesRoutes } from './routes/useAwxInstancesRoutes';
 import { useAwxInventoryRoutes } from './routes/useAwxInventoryRoutes';
 import { useAwxJobsRoutes } from './routes/useAwxJobsRoutes';
 import { useAwxManagementJobsRoutes } from './routes/useAwxManagementJobsRoutes';
+import { useAwxLoginMethodsRoutes } from './routes/useAwxLoginMethodsRoutes';
 import { useAwxNotificationsRoutes } from './routes/useAwxNotificationsRoutes';
 import { useAwxOrganizationRoutes } from './routes/useAwxOrganizationsRoutes';
 import { useAwxProjectRoutes } from './routes/useAwxProjectRoutes';
@@ -54,6 +51,7 @@ export function useAwxNavigation() {
   const awxTeamsRoutes = useAwxTeamsRoutes();
   const awxUsersRoutes = useAwxUsersRoutes();
   const awxNotificationsRoutes = useAwxNotificationsRoutes();
+  const awxLoginMethodsRoutes = useAwxLoginMethodsRoutes();
   const awxManagementJobsRoutes = useAwxManagementJobsRoutes();
   const awxInstanceGroupsRoutes = useAwxInstanceGroupsRoutes();
   const awxInstancesRoutes = useAwxInstancesRoutes();
@@ -134,6 +132,7 @@ export function useAwxNavigation() {
             awxActivityStreamRoutes,
             awxWorkflowApprovalRoutes,
             awxNotificationsRoutes,
+            awxLoginMethodsRoutes,
             awxManagementJobsRoutes,
           ]
         : [awxActivityStreamRoutes, awxWorkflowApprovalRoutes],
@@ -145,22 +144,6 @@ export function useAwxNavigation() {
       label: t('Access Management'),
       path: 'access',
       children: [
-        {
-          id: AwxRoute.SettingsAuthentication,
-          label: t('Authentication Methods'),
-          path: 'authentication',
-          children: [
-            {
-              id: AwxRoute.SettingsCategory,
-              path: ':category/edit',
-              element: <AwxSettingsCategoryFormRoute />,
-            },
-            {
-              path: '',
-              element: <AwxSettings />,
-            },
-          ],
-        },
         awxOrganizationRoutes,
         awxTeamsRoutes,
         awxUsersRoutes,
@@ -239,6 +222,23 @@ export function useAwxNavigation() {
             {
               path: '',
               element: <AwxSettingsCategoryDetailsPage categoryId="system" key="system" />,
+            },
+          ],
+        },
+        {
+          id: AwxRoute.SettingsAuthentication,
+          label: t('Authentication'),
+          path: 'authentication',
+          children: [
+            {
+              path: 'edit',
+              element: <AwxSettingsCategoryForm categoryId="authentication" key="authentication" />,
+            },
+            {
+              path: '',
+              element: (
+                <AwxSettingsCategoryDetailsPage categoryId="authentication" key="authentication" />
+              ),
             },
           ],
         },

@@ -1,0 +1,88 @@
+{
+  "count": 3,
+  "next": null,
+  "previous": null,
+  "results": [
+    {
+      "id": 1,
+      "url": "/api/v2/authenticator_maps/1/",
+      "related": {
+        "authenticator": "/api/v2/authenticators/2/"
+      },
+      "summary_fields": {
+        "authenticator": {
+          "id": 2,
+          "name": "Company Entra ID"
+        }
+      },
+      "name": "admins",
+      "authenticator": 2,
+      "map_type": "is_superuser",
+      "role": null,
+      "organization": null,
+      "team": null,
+      "revoke": true,
+      "order": 1,
+      "triggers": {
+        "groups": {
+          "has_or": [
+            "3f2504e0-4f89-11d3-9a0c-0305e82c3301"
+          ]
+        }
+      }
+    },
+    {
+      "id": 2,
+      "url": "/api/v2/authenticator_maps/2/",
+      "related": {
+        "authenticator": "/api/v2/authenticators/2/"
+      },
+      "summary_fields": {
+        "authenticator": {
+          "id": 2,
+          "name": "Company Entra ID"
+        }
+      },
+      "name": "operators team",
+      "authenticator": 2,
+      "map_type": "team",
+      "role": "Team Member",
+      "organization": "Default",
+      "team": "Operators",
+      "revoke": true,
+      "order": 2,
+      "triggers": {
+        "attributes": {
+          "join_condition": "and",
+          "department": {
+            "equals": "IT"
+          }
+        }
+      }
+    },
+    {
+      "id": 3,
+      "url": "/api/v2/authenticator_maps/3/",
+      "related": {
+        "authenticator": "/api/v2/authenticators/2/"
+      },
+      "summary_fields": {
+        "authenticator": {
+          "id": 2,
+          "name": "Company Entra ID"
+        }
+      },
+      "name": "everyone may log in",
+      "authenticator": 2,
+      "map_type": "allow",
+      "role": null,
+      "organization": null,
+      "team": null,
+      "revoke": false,
+      "order": 3,
+      "triggers": {
+        "always": {}
+      }
+    }
+  ]
+}

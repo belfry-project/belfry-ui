@@ -217,6 +217,15 @@ export enum AwxRoute {
   EditNotificationTemplate = 'awx-edit-notification-template',
   AddNotificationTemplate = 'awx-add-notification-template',
 
+  LoginMethods = 'awx-login-methods',
+  LoginMethodPage = 'awx-login-method-page',
+  LoginMethodDetails = 'awx-login-method-details',
+  LoginMethodMappings = 'awx-login-method-mappings',
+  CreateLoginMethod = 'awx-create-login-method',
+  EditLoginMethod = 'awx-edit-login-method',
+  CreateLoginMethodMap = 'awx-create-login-method-map',
+  EditLoginMethodMap = 'awx-edit-login-method-map',
+
   ManagementJobs = 'awx-management-jobs',
   ManagementJobPage = 'awx-management-job-page',
   ManagementJobSchedules = 'awx-management-job-schedules',
@@ -286,7 +295,6 @@ export enum AwxRoute {
   SettingsCustomizeLogin = 'awx-settings-customize-login',
   SettingsTroubleshooting = 'awx-settings-troubleshooting',
   SettingsAuthentication = 'awx-settings-authentication',
-  SettingsCategory = 'awx-settings-category',
 
   Login = 'awx-login',
 }

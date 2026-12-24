@@ -12,8 +12,7 @@ export type UserDetailsType = {
 } & Partial<{
   is_superuser: boolean | null;
   is_system_auditor: boolean | null;
-  ldap_dn: string;
-  auth: string[];
+  external_account: string | null;
   created_at: string;
   created: string;
   created_on: string;

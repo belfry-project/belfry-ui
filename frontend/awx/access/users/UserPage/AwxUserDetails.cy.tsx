@@ -18,3 +18,14 @@ describe('User details', () => {
     cy.get('[data-cy="last-modified"]').should('have.text', formatDateString(mockAwxUser.modified));
   });
 });
+
+describe('User details of external users', () => {
+  it('shows the type of the login method of the user', () => {
+    cy.fixture('awxUser.json').then((user: Record<string, unknown>) => {
+      cy.intercept('/api/v2/users/*', { ...user, external_account: 'entra_id' });
+    });
+    cy.intercept('/api/v2/users/*/organizations/', { fixture: 'organizations.json' });
+    cy.mount(<AwxUserDetails />);
+    cy.get('[data-cy="authentication-type"]').should('contain', 'Microsoft Entra ID');
+  });
+});

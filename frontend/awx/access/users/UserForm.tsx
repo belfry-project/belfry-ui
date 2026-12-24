@@ -1,3 +1,4 @@
+import { Alert } from '@patternfly/react-core';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 import useSWR from 'swr';
@@ -17,6 +18,7 @@ import { AwxPageForm } from '../../common/AwxPageForm';
 import { awxAPI } from '../../common/api/awx-utils';
 import { AwxUser } from '../../interfaces/User';
 import { AwxRoute } from '../../main/AwxRoutes';
+import { getExternalAccountLabel } from './components/AuthenticationType';
 import { PageFormSelectOrganization } from '../organizations/components/PageFormOrganizationSelect';
 
 const UserType = {
@@ -146,7 +148,7 @@ export function EditUser() {
         onCancel={onCancel}
         defaultValue={defaultValue}
       >
-        <UserInputs mode="edit" />
+        <UserInputs mode="edit" externalAccount={user.external_account} />
       </AwxPageForm>
     </PageLayout>
   );
@@ -154,8 +156,8 @@ export function EditUser() {
 
 type IUserInput = AwxUser & { userType: string; confirmPassword: string };
 
-function UserInputs(props: { mode: 'create' | 'edit' }) {
-  const { mode } = props;
+function UserInputs(props: { mode: 'create' | 'edit'; externalAccount?: string | null }) {
+  const { mode, externalAccount } = props;
   const { t } = useTranslation();
   return (
     <>
@@ -205,22 +207,38 @@ function UserInputs(props: { mode: 'create' | 'edit' }) {
       {mode === 'create' && (
         <PageFormSelectOrganization<IUserInput> name="organization" isRequired />
       )}
-      <PageFormSection>
-        <PageFormTextInput<IUserInput>
-          name="password"
-          label={t('Password')}
-          placeholder={t('Enter password')}
-          type="password"
-          isRequired={mode === 'create'}
-        />
-        <PageFormTextInput<IUserInput>
-          name="confirmPassword"
-          label={t('Confirm password')}
-          placeholder={t('Enter password')}
-          type="password"
-          isRequired={mode === 'create'}
-        />
-      </PageFormSection>
+      {externalAccount ? (
+        <PageFormSection singleColumn>
+          <Alert
+            isInline
+            variant="info"
+            title={t('This user logs in through an external login method')}
+            data-cy="external-account-alert"
+          >
+            {t(
+              'The password is managed by {{type}}, so it can not be set here. To make this a local user, remove the link of this user to the login method first.',
+              { type: getExternalAccountLabel(externalAccount, t) }
+            )}
+          </Alert>
+        </PageFormSection>
+      ) : (
+        <PageFormSection>
+          <PageFormTextInput<IUserInput>
+            name="password"
+            label={t('Password')}
+            placeholder={t('Enter password')}
+            type="password"
+            isRequired={mode === 'create'}
+          />
+          <PageFormTextInput<IUserInput>
+            name="confirmPassword"
+            label={t('Confirm password')}
+            placeholder={t('Enter password')}
+            type="password"
+            isRequired={mode === 'create'}
+          />
+        </PageFormSection>
+      )}
       <PageFormTextInput<IUserInput>
         name="first_name"
         label={t('First name')}
