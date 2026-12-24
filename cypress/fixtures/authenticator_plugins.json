@@ -48,11 +48,7 @@
           "name": "SCOPE",
           "help_text": "Scopes to request. The groups claim is configured on the application registration, not by scope.",
           "required": false,
-          "default": [
-            "openid",
-            "profile",
-            "email"
-          ],
+          "default": ["openid", "profile", "email"],
           "type": "ListField",
           "ui_field_label": "Scopes"
         },
@@ -68,9 +64,7 @@
           "name": "JWT_ALGORITHMS",
           "help_text": "Signature algorithms accepted for the ID token (asymmetric only).",
           "required": false,
-          "default": [
-            "RS256"
-          ],
+          "default": ["RS256"],
           "type": "ListField",
           "ui_field_label": "Accepted signature algorithms"
         },
@@ -146,11 +140,7 @@
           "name": "SCOPE",
           "help_text": "Scopes to request. `openid` is always requested.",
           "required": false,
-          "default": [
-            "openid",
-            "profile",
-            "email"
-          ],
+          "default": ["openid", "profile", "email"],
           "type": "ListField",
           "ui_field_label": "Scopes"
         },
@@ -166,9 +156,7 @@
           "name": "JWT_ALGORITHMS",
           "help_text": "Signature algorithms accepted for the ID token (asymmetric only).",
           "required": false,
-          "default": [
-            "RS256"
-          ],
+          "default": ["RS256"],
           "type": "ListField",
           "ui_field_label": "Accepted signature algorithms"
         },
@@ -231,12 +219,7 @@
           "name": "SCOPE",
           "help_text": "Scopes to request. Add `groups` to receive the groups of the user.",
           "required": false,
-          "default": [
-            "openid",
-            "profile",
-            "email",
-            "groups"
-          ],
+          "default": ["openid", "profile", "email", "groups"],
           "type": "ListField",
           "ui_field_label": "Scopes"
         },
@@ -252,9 +235,7 @@
           "name": "JWT_ALGORITHMS",
           "help_text": "Signature algorithms accepted for the ID token (asymmetric only).",
           "required": false,
-          "default": [
-            "RS256"
-          ],
+          "default": ["RS256"],
           "type": "ListField",
           "ui_field_label": "Accepted signature algorithms"
         },
