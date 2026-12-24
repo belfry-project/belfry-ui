@@ -19,6 +19,7 @@ import { ErrorBoundary } from '../../../framework/components/ErrorBoundary';
 import { getCookie } from '../crud/cookie';
 import { createRequestError, RequestError } from '../crud/RequestError';
 import { AuthOption, SocialAuthLogin } from '../SocialAuthLogin';
+import { getAuthFailedMessage } from './authFailedMessages';
 
 export function AnsibleLogin(props: {
   /** Title for the login main body header of the login page */
@@ -118,12 +119,16 @@ export function AnsibleLogin(props: {
     }
   }, [loginApiUrl, password, props, t, username, nextPath]);
 
-  const hasAuthFailedFlag = location.search.includes('auth_failed');
+  // The server sends the user back with ?auth_failed=<code> when a login through an external login method fails
+  const authFailed = queryParams.get('auth_failed');
+  const hasAuthFailedFlag = queryParams.has('auth_failed');
   useEffect(() => {
     if (hasAuthFailedFlag) {
-      setHelperText(<ErrorSpanStyled>{t('Unable to complete social auth login')}</ErrorSpanStyled>);
+      setHelperText(
+        <ErrorSpanStyled role="alert">{getAuthFailedMessage(authFailed, t)}</ErrorSpanStyled>
+      );
     }
-  }, [hasAuthFailedFlag, t]);
+  }, [hasAuthFailedFlag, authFailed, t]);
 
   // Need to use component version of PatternFly's LoginPage
   // because we need to be able to use a component for the brand image
@@ -192,10 +197,10 @@ export function AnsibleLogin(props: {
             }}
           />
         </LoginMainBody>
-        {props.authOptions && (
+        {props.authOptions && props.authOptions.length > 0 && (
           <LoginMainFooter
             socialMediaLoginContent={
-              props.authOptions ? <SocialAuthLogin options={props.authOptions} /> : undefined
+              <SocialAuthLogin options={props.authOptions} nextPath={nextPath} />
             }
             socialMediaLoginAriaLabel={t('Log in with authentication provider')}
           />

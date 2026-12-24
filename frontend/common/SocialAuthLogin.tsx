@@ -1,28 +1,25 @@
-import { Button as PFButton, Stack, Title } from '@patternfly/react-core';
-import { AzureIcon, GithubIcon, GoogleIcon, UserCircleIcon } from '@patternfly/react-icons';
+import { Button, Stack, Title } from '@patternfly/react-core';
+import { AzureIcon, KeyIcon, UserCircleIcon } from '@patternfly/react-icons';
 import { useTranslation } from 'react-i18next';
-import styled from 'styled-components';
-
-const Button = styled(PFButton)`
-  overflow: hidden;
-  text-overflow: ellipsis;
-`;
 
 export type AuthOption = {
   name?: string;
   login_url: string;
+  /** Short type of the login method: okta, entra_id, oidc, saml */
   type: string;
 };
 
 type SocialAuthLoginProps = {
   options?: AuthOption[];
+  /** Where to go after the login, a path on this site. Handed to the server as ?next= */
+  nextPath?: string | null;
 };
 
 export function SocialAuthLogin(props: SocialAuthLoginProps) {
-  const { options } = props;
+  const { options, nextPath } = props;
   const { t } = useTranslation();
 
-  if (!options || !Object.keys(options).length) {
+  if (!options || options.length === 0) {
     return null;
   }
 
@@ -31,54 +28,53 @@ export function SocialAuthLogin(props: SocialAuthLoginProps) {
       <Title headingLevel="h3">{t`Log in with`}</Title>
       <Stack style={{ width: '100%' }} hasGutter>
         {options.map((option) => (
-          <SocialAuthLink key={option.login_url} option={option} />
+          <SocialAuthLink key={option.login_url} option={option} nextPath={nextPath} />
         ))}
       </Stack>
     </>
   );
 }
 
-const icons: { [key: string]: typeof GithubIcon } = {
-  'azuread-oauth2': AzureIcon,
-  github: GithubIcon,
-  'github-org': GithubIcon,
-  'github-team': GithubIcon,
-  'github-enterprise': GithubIcon,
-  'github-enterprise-org': GithubIcon,
-  'github-enterprise-team': GithubIcon,
-  'google-oauth2': GoogleIcon,
+/** The login URL of a login method, with the page to return to. Only paths on this site are handed on. */
+export function getSocialLoginUrl(loginUrl: string, nextPath?: string | null) {
+  if (!nextPath || !nextPath.startsWith('/') || nextPath.startsWith('//')) {
+    return loginUrl;
+  }
+  return `${loginUrl}${loginUrl.includes('?') ? '&' : '?'}next=${encodeURIComponent(nextPath)}`;
+}
+
+const icons: { [key: string]: typeof KeyIcon } = {
+  entra_id: AzureIcon,
+  okta: KeyIcon,
   oidc: UserCircleIcon,
   saml: UserCircleIcon,
 };
 
-function SocialAuthLink(props: { option: AuthOption }) {
-  const { option } = props;
+function SocialAuthLink(props: { option: AuthOption; nextPath?: string | null }) {
+  const { option, nextPath } = props;
   const { t } = useTranslation();
 
   const labels: { [key: string]: string } = {
-    'azuread-oauth2': t('Azure AD'),
-    github: t('GitHub'),
-    'github-org': t('GitHub Organizations'),
-    'github-team': t('Github Teams'),
-    'github-enterprise': t('GitHub Enterprise'),
-    'github-enterprise-org': t('GitHub Enterprise Organizations'),
-    'github-enterprise-team': t('GitHub Enterprise Teams'),
-    'google-oauth2': t('Google'),
-    oidc: t('OIDC'),
+    entra_id: t('Microsoft Entra ID'),
+    okta: t('Okta'),
+    oidc: t('OpenID Connect'),
     saml: t('SAML'),
   };
 
   const Icon = icons[option.type] ?? UserCircleIcon;
+  const label = option.name || labels[option.type] || t('Single sign-on');
 
+  // A plain link: the login is a full page navigation, never a fetch.
   return (
     <Button
       data-cy={`social-auth-${option.type}`}
       component="a"
-      href={option.login_url}
+      href={getSocialLoginUrl(option.login_url, nextPath)}
       variant="secondary"
       icon={<Icon />}
+      isBlock
     >
-      {option.name || labels[option.type] || ''}
+      {label}
     </Button>
   );
 }

@@ -1,0 +1,20 @@
+{
+  "passwords": [],
+  "ssos": [
+    {
+      "name": "Okta",
+      "login_url": "/api/social/login/c2fb6cab-7eb2-4657-9a49-70baf079c396/",
+      "type": "okta"
+    },
+    {
+      "name": "Company Entra ID",
+      "login_url": "/api/social/login/8a1d0000-0000-4000-8000-00000000aaaa/",
+      "type": "entra_id"
+    }
+  ],
+  "show_login_form": true,
+  "login_redirect_override": "",
+  "custom_login_info": "",
+  "custom_logo": "",
+  "managed_cloud_install": false
+}

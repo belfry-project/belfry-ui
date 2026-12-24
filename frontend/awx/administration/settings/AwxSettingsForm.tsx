@@ -1,6 +1,6 @@
 import { Button, FormGroup } from '@patternfly/react-core';
 import { t } from 'i18next';
-import { useCallback, useMemo } from 'react';
+import { useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   PageFormCheckbox,
@@ -12,7 +12,6 @@ import { PageFormSection } from '../../../../framework/PageForm/Utils/PageFormSe
 import { usePatchRequest } from '../../../common/crud/usePatchRequest';
 import { AwxPageForm } from '../../common/AwxPageForm';
 import { awxAPI } from '../../common/api/awx-utils';
-import { PageFormFileUpload } from '../../../../framework/PageForm/Inputs/PageFormFileUpload';
 import { useRevertAllSettingsModal } from './useRevertAllSettingsModal';
 
 export interface AwxSettingsOptionsResponse {
@@ -114,39 +113,7 @@ export function AwxSettingsForm(props: {
     [navigate, patch, props.options]
   );
 
-  // This is used for AWX LDAP settings which need groups
-  const { options, groups } = useMemo(() => {
-    const options: Record<string, AwxSettingsOptionsAction> = {};
-    const groups: { groupName: string; options: Record<string, AwxSettingsOptionsAction> }[] = [];
-    for (const [key, option] of Object.entries(props.options)) {
-      if (
-        key.startsWith('AUTH_LDAP_1') ||
-        key.startsWith('AUTH_LDAP_2') ||
-        key.startsWith('AUTH_LDAP_3') ||
-        key.startsWith('AUTH_LDAP_4') ||
-        key.startsWith('AUTH_LDAP_5')
-      ) {
-        const groupName = key.substring(5, 11).replace(/_/g, ' ');
-        let group = groups.find((group) => group.groupName === groupName);
-        if (!group) {
-          group = { groupName, options: {} };
-          groups.push(group);
-        }
-        group.options[key] = option;
-      } else if (key.startsWith('AUTH_LDAP')) {
-        const groupName = key.substring(5, 9).replace(/_/g, ' ');
-        let group = groups.find((group) => group.groupName === groupName);
-        if (!group) {
-          group = { groupName, options: {} };
-          groups.push(group);
-        }
-        group.options[key] = option;
-      } else {
-        options[key] = option;
-      }
-    }
-    return { options, groups };
-  }, [props.options]);
+  const options = props.options;
 
   const booleanOptions = Object.entries(options)
     .filter(([, option]) => option.type === 'boolean')
@@ -206,21 +173,6 @@ export function AwxSettingsForm(props: {
           })}
         </FormGroup>
       )}
-
-      {groups.map((group) => {
-        return (
-          <PageFormSection
-            key={group.groupName}
-            title={group.groupName}
-            canCollapse
-            defaultCollapsed={group.groupName !== 'LDAP'}
-          >
-            {Object.entries(group.options).map(([key, option]) => {
-              return <OptionActionsFormInput key={key} name={key} option={option} />;
-            })}
-          </PageFormSection>
-        );
-      })}
     </AwxPageForm>
   );
 }
@@ -239,26 +191,6 @@ export function OptionActionsFormInput(props: { name: string; option: AwxSetting
         isRequired={option.required}
         type="password"
       />
-    );
-  }
-
-  if (
-    props.name.includes('SOCIAL_AUTH_SAML_SP_PUBLIC_CERT') ||
-    props.name.includes('SOCIAL_AUTH_SAML_SP_PRIVATE_KEY')
-  ) {
-    return (
-      <PageFormSection singleColumn>
-        <PageFormFileUpload
-          label={option.label}
-          name={props.name}
-          type="text"
-          labelHelpTitle={option.label}
-          labelHelp={option.help_text}
-          isRequired={option.required}
-          allowEditingUploadedText={true}
-          isReadOnly={false}
-        />
-      </PageFormSection>
     );
   }
 

@@ -4,6 +4,7 @@ import { ITableColumn, TextCell, useGetPageUrl } from '../../../../../framework'
 import { useCreatedColumn } from '../../../../common/columns';
 import { AwxUser } from '../../../interfaces/User';
 import { AwxRoute } from '../../../main/AwxRoutes';
+import { AuthenticationType } from '../components/AuthenticationType';
 import { UserType } from '../components/UserType';
 
 export function useUsersColumns(options?: { disableLinks?: boolean; disableSort?: boolean }) {
@@ -36,6 +37,10 @@ export function useUsersColumns(options?: { disableLinks?: boolean; disableSort?
         cell: (user) => <UserType user={user} />,
         card: 'subtitle',
         list: 'subtitle',
+      },
+      {
+        header: t('Login type'),
+        cell: (user) => <AuthenticationType user={user} />,
       },
       {
         header: t('First name'),

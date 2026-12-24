@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { useParams } from 'react-router-dom';
 import { LoadingPage, PageHeader, PageLayout } from '../../../../framework';
 import { useGet } from '../../../common/crud/useGet';
 import { AwxError } from '../../common/AwxError';
@@ -10,11 +9,6 @@ import {
   useAwxSettingsGroups,
   useAwxSettingsGroupsBase,
 } from './useAwxSettingsGroups';
-
-export function AwxSettingsCategoryFormRoute() {
-  const { category: categoryId } = useParams<{ category: string }>();
-  return <AwxSettingsCategoryForm categoryId={categoryId ?? ''} />;
-}
 
 export function AwxSettingsCategoryForm(props: { categoryId: string }) {
   const { isLoading, error, groups, options } = useAwxSettingsGroups();

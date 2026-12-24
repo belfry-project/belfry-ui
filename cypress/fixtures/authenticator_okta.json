@@ -1,0 +1,47 @@
+{
+  "id": 1,
+  "url": "/api/v2/authenticators/1/",
+  "related": {
+    "authenticator_maps": "/api/v2/authenticators/1/authenticator_maps/"
+  },
+  "summary_fields": {
+    "created_by": {
+      "id": 1,
+      "username": "admin"
+    },
+    "modified_by": {
+      "id": 1,
+      "username": "admin"
+    }
+  },
+  "name": "Okta",
+  "enabled": true,
+  "create_objects": true,
+  "remove_users": true,
+  "order": 1,
+  "type": "awx.external_auth.plugins.okta",
+  "slug": "c2fb6cab-7eb2-4657-9a49-70baf079c391",
+  "sso_login_url": "/api/social/login/c2fb6cab-7eb2-4657-9a49-70baf079c391/",
+  "auto_migrate_users_to": null,
+  "configuration": {
+    "ISSUER": "https://example.okta.com/oauth2/default",
+    "KEY": "0oa1abc",
+    "CALLBACK_URL": "https://belfry.example.org/api/social/complete/c2fb6cab-7eb2-4657-9a49-70baf079c391/",
+    "GROUPS_CLAIM": "groups",
+    "JWT_ALGORITHMS": [
+      "RS256"
+    ],
+    "LINK_EXISTING_USERS": false,
+    "SCOPE": [
+      "openid",
+      "profile",
+      "email"
+    ],
+    "SECRET": "$encrypted$",
+    "USERNAME_KEY": "preferred_username"
+  },
+  "created": "2026-12-24T10:00:00.000000Z",
+  "modified": "2026-12-24T10:00:00.000000Z",
+  "created_by": 1,
+  "modified_by": 1
+}

@@ -1,0 +1,273 @@
+{
+  "authenticators": [
+    {
+      "type": "awx.external_auth.plugins.entra_id",
+      "display_name": "Microsoft Entra ID",
+      "configuration_schema": [
+        {
+          "name": "CALLBACK_URL",
+          "help_text": "Enter this URL as the redirect (reply) URL in the identity provider. Filled in automatically from the Belfry URL when left empty.",
+          "required": false,
+          "default": null,
+          "type": "URLField",
+          "ui_field_label": "Callback URL"
+        },
+        {
+          "name": "LINK_EXISTING_USERS",
+          "help_text": "Off (recommended): the first login always creates a new user. On: a first login may take over ONE existing user with the same username or email, but only if that user has no password, is not a superuser or system auditor and is not linked to another login method. Meant for sites that migrate users created by an earlier single sign-on setup. DANGER: do not turn this on for an identity provider where people can register themselves or choose their own username or email address; anyone could then take over a matching account.",
+          "required": false,
+          "default": false,
+          "type": "BooleanField",
+          "ui_field_label": "Link to existing users without a password"
+        },
+        {
+          "name": "GROUPS_CLAIM",
+          "help_text": "Name of the claim that holds the user groups, used by authenticator maps with a group trigger.",
+          "required": false,
+          "default": null,
+          "type": "CharField",
+          "ui_field_label": "Groups claim"
+        },
+        {
+          "name": "KEY",
+          "help_text": "Client ID of the application registered at the identity provider. Also the expected audience of the ID token.",
+          "required": true,
+          "default": null,
+          "type": "CharField",
+          "ui_field_label": "Client ID"
+        },
+        {
+          "name": "SECRET",
+          "help_text": "Client secret of the application. Stored encrypted and never shown again.",
+          "required": true,
+          "default": null,
+          "type": "CharField",
+          "ui_field_label": "Client secret"
+        },
+        {
+          "name": "SCOPE",
+          "help_text": "Scopes to request. The groups claim is configured on the application registration, not by scope.",
+          "required": false,
+          "default": [
+            "openid",
+            "profile",
+            "email"
+          ],
+          "type": "ListField",
+          "ui_field_label": "Scopes"
+        },
+        {
+          "name": "USERNAME_KEY",
+          "help_text": "Claim used as the Belfry username of new users.",
+          "required": false,
+          "default": "preferred_username",
+          "type": "CharField",
+          "ui_field_label": "Username claim"
+        },
+        {
+          "name": "JWT_ALGORITHMS",
+          "help_text": "Signature algorithms accepted for the ID token (asymmetric only).",
+          "required": false,
+          "default": [
+            "RS256"
+          ],
+          "type": "ListField",
+          "ui_field_label": "Accepted signature algorithms"
+        },
+        {
+          "name": "TENANT_ID",
+          "help_text": "Directory (tenant) ID of your Microsoft Entra ID tenant, a GUID. Only users of this tenant can log in.",
+          "required": true,
+          "default": null,
+          "type": "CharField",
+          "ui_field_label": "Tenant ID"
+        },
+        {
+          "name": "CLOUD",
+          "help_text": "Microsoft cloud the tenant lives in.",
+          "required": false,
+          "default": "public",
+          "type": "ChoiceField",
+          "ui_field_label": "Cloud",
+          "choices": {
+            "public": "public",
+            "us_government": "us_government",
+            "china": "china"
+          }
+        }
+      ],
+      "documentation_url": "https://learn.microsoft.com/entra/identity-platform/v2-protocols-oidc"
+    },
+    {
+      "type": "awx.external_auth.plugins.oidc",
+      "display_name": "OpenID Connect (generic)",
+      "configuration_schema": [
+        {
+          "name": "CALLBACK_URL",
+          "help_text": "Enter this URL as the redirect (reply) URL in the identity provider. Filled in automatically from the Belfry URL when left empty.",
+          "required": false,
+          "default": null,
+          "type": "URLField",
+          "ui_field_label": "Callback URL"
+        },
+        {
+          "name": "LINK_EXISTING_USERS",
+          "help_text": "Off (recommended): the first login always creates a new user. On: a first login may take over ONE existing user with the same username or email, but only if that user has no password, is not a superuser or system auditor and is not linked to another login method. Meant for sites that migrate users created by an earlier single sign-on setup. DANGER: do not turn this on for an identity provider where people can register themselves or choose their own username or email address; anyone could then take over a matching account.",
+          "required": false,
+          "default": false,
+          "type": "BooleanField",
+          "ui_field_label": "Link to existing users without a password"
+        },
+        {
+          "name": "GROUPS_CLAIM",
+          "help_text": "Name of the claim that holds the user groups, used by authenticator maps with a group trigger.",
+          "required": false,
+          "default": null,
+          "type": "CharField",
+          "ui_field_label": "Groups claim"
+        },
+        {
+          "name": "KEY",
+          "help_text": "Client ID of the application registered at the identity provider. Also the expected audience of the ID token.",
+          "required": true,
+          "default": null,
+          "type": "CharField",
+          "ui_field_label": "Client ID"
+        },
+        {
+          "name": "SECRET",
+          "help_text": "Client secret of the application. Stored encrypted and never shown again.",
+          "required": true,
+          "default": null,
+          "type": "CharField",
+          "ui_field_label": "Client secret"
+        },
+        {
+          "name": "SCOPE",
+          "help_text": "Scopes to request. `openid` is always requested.",
+          "required": false,
+          "default": [
+            "openid",
+            "profile",
+            "email"
+          ],
+          "type": "ListField",
+          "ui_field_label": "Scopes"
+        },
+        {
+          "name": "USERNAME_KEY",
+          "help_text": "Claim used as the Belfry username of new users.",
+          "required": false,
+          "default": "preferred_username",
+          "type": "CharField",
+          "ui_field_label": "Username claim"
+        },
+        {
+          "name": "JWT_ALGORITHMS",
+          "help_text": "Signature algorithms accepted for the ID token (asymmetric only).",
+          "required": false,
+          "default": [
+            "RS256"
+          ],
+          "type": "ListField",
+          "ui_field_label": "Accepted signature algorithms"
+        },
+        {
+          "name": "ISSUER",
+          "help_text": "Issuer URL of the identity provider. Belfry reads `<issuer>/.well-known/openid-configuration` and requires that its `issuer` is exactly this value.",
+          "required": true,
+          "default": null,
+          "type": "URLField",
+          "ui_field_label": "Issuer URL"
+        }
+      ],
+      "documentation_url": "https://openid.net/specs/openid-connect-core-1_0.html"
+    },
+    {
+      "type": "awx.external_auth.plugins.okta",
+      "display_name": "Okta",
+      "configuration_schema": [
+        {
+          "name": "CALLBACK_URL",
+          "help_text": "Enter this URL as the redirect (reply) URL in the identity provider. Filled in automatically from the Belfry URL when left empty.",
+          "required": false,
+          "default": null,
+          "type": "URLField",
+          "ui_field_label": "Callback URL"
+        },
+        {
+          "name": "LINK_EXISTING_USERS",
+          "help_text": "Off (recommended): the first login always creates a new user. On: a first login may take over ONE existing user with the same username or email, but only if that user has no password, is not a superuser or system auditor and is not linked to another login method. Meant for sites that migrate users created by an earlier single sign-on setup. DANGER: do not turn this on for an identity provider where people can register themselves or choose their own username or email address; anyone could then take over a matching account.",
+          "required": false,
+          "default": false,
+          "type": "BooleanField",
+          "ui_field_label": "Link to existing users without a password"
+        },
+        {
+          "name": "GROUPS_CLAIM",
+          "help_text": "Name of the claim that holds the user groups, used by authenticator maps with a group trigger.",
+          "required": false,
+          "default": null,
+          "type": "CharField",
+          "ui_field_label": "Groups claim"
+        },
+        {
+          "name": "KEY",
+          "help_text": "Client ID of the application registered at the identity provider. Also the expected audience of the ID token.",
+          "required": true,
+          "default": null,
+          "type": "CharField",
+          "ui_field_label": "Client ID"
+        },
+        {
+          "name": "SECRET",
+          "help_text": "Client secret of the application. Stored encrypted and never shown again.",
+          "required": true,
+          "default": null,
+          "type": "CharField",
+          "ui_field_label": "Client secret"
+        },
+        {
+          "name": "SCOPE",
+          "help_text": "Scopes to request. Add `groups` to receive the groups of the user.",
+          "required": false,
+          "default": [
+            "openid",
+            "profile",
+            "email",
+            "groups"
+          ],
+          "type": "ListField",
+          "ui_field_label": "Scopes"
+        },
+        {
+          "name": "USERNAME_KEY",
+          "help_text": "Claim used as the Belfry username of new users.",
+          "required": false,
+          "default": "preferred_username",
+          "type": "CharField",
+          "ui_field_label": "Username claim"
+        },
+        {
+          "name": "JWT_ALGORITHMS",
+          "help_text": "Signature algorithms accepted for the ID token (asymmetric only).",
+          "required": false,
+          "default": [
+            "RS256"
+          ],
+          "type": "ListField",
+          "ui_field_label": "Accepted signature algorithms"
+        },
+        {
+          "name": "ISSUER",
+          "help_text": "Issuer URL of the Okta authorization server, for example https://example.okta.com (org authorization server) or https://example.okta.com/oauth2/default (custom authorization server). Must be exactly the `iss` of the tokens.",
+          "required": true,
+          "default": null,
+          "type": "URLField",
+          "ui_field_label": "Okta issuer URL"
+        }
+      ],
+      "documentation_url": "https://developer.okta.com/docs/guides/implement-grant-type/authcode/main/"
+    }
+  ]
+}
