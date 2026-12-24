@@ -3,63 +3,100 @@ import { UserTokens } from './UserTokens';
 describe('UserTokens', () => {
   beforeEach(() => {
     cy.intercept(
-      {
-        method: 'GET',
-        url: '/api/v2/users/*/tokens/*',
-        hostname: 'localhost',
-      },
-      {
-        fixture: 'userTokens.json',
-      }
+      { method: 'GET', url: '/api/v2/users/*/tokens/*', hostname: 'localhost' },
+      { fixture: 'userTokens.json' }
     );
     cy.intercept(
-      {
-        method: 'OPTIONS',
-        url: '/api/v2/users/*/tokens/',
-      },
-      {
-        fixture: 'userTokens_options.json',
-      }
+      { method: 'OPTIONS', url: '/api/v2/users/*/tokens/' },
+      { fixture: 'userTokens_options.json' }
     );
   });
 
-  it('by default does not render any info message', () => {
-    cy.mount(<UserTokens />, {
-      path: '/users/:id/tokens',
-      initialEntries: ['/users/20/tokens'],
-    });
-    //
-    cy.get('div.pf-v5-c-alert').should('not.exist');
-  });
-
-  it('renders user tokens and passed in message when user id in URL matches active user', () => {
-    cy.mount(<UserTokens infoMessage="Automation Execution tokens" />, {
-      path: '/users/:id/tokens',
-      initialEntries: ['/users/20/tokens'],
-    });
-    //
-    cy.get('div.pf-v5-c-alert').within(() => {
-      cy.contains('Automation Execution tokens');
-    });
+  it('lists the own tokens with access, status, expiry and last use', () => {
+    cy.mount(<UserTokens />, { path: '/users/:id/tokens', initialEntries: ['/users/20/tokens'] });
     cy.get('div.pf-v5-c-toolbar').within(() => {
       cy.contains('Create token').should('be.visible');
-      cy.contains('Sort').should('be.visible');
     });
     cy.get('table.page-table').within(() => {
-      cy.contains('Application name').should('be.visible');
-      cy.contains('Description').should('be.visible');
-      cy.contains('Scope').should('be.visible');
-      cy.contains('Expires').should('be.visible');
-      cy.get('tbody>tr').should('have.length', 8);
+      cy.contains('th', 'Description');
+      cy.contains('th', 'Access');
+      cy.contains('th', 'Status');
+      cy.contains('th', 'Expires');
+      cy.contains('th', 'Last used');
+      cy.get('tbody>tr').should('have.length', 3);
+      cy.contains('tr', 'CI pipeline').should('contain', 'Read and write').and('contain', 'Active');
+      cy.contains('tr', 'Grafana read only').should('contain', 'Read only').and('contain', 'Never');
+      cy.contains('tr', 'Old laptop').should('contain', 'Expired');
     });
+    cy.get('[data-cy="other-user-tokens"]').should('not.exist');
+    cy.get('[data-cy="external-user-token-notice"]').should('not.exist');
   });
 
-  it('does not render anything when user id in URL does NOT match active user', () => {
-    cy.mount(<UserTokens />, {
-      path: '/users/:id/tokens',
-      initialEntries: ['/users/1/tokens'],
+  it('lets a user revoke a token after confirming', () => {
+    cy.intercept('DELETE', '/api/v2/tokens/2/', { statusCode: 204 }).as('revoke');
+    cy.mount(<UserTokens />, { path: '/users/:id/tokens', initialEntries: ['/users/20/tokens'] });
+    cy.contains('tr', 'Grafana read only').within(() => {
+      cy.get('[data-cy="revoke-token"]').click();
     });
-    // in this test the output is actually empty so any text would do here
-    cy.contains('Automation Execution tokens').should('not.exist');
+    cy.get('[role="dialog"]').within(() => {
+      cy.contains('stops working at once');
+      cy.get('#confirm').click();
+      cy.get('#submit').click();
+    });
+    cy.wait('@revoke');
+  });
+});
+
+describe('UserTokens of external users', () => {
+  it('shows the notice for a user of an external login method', () => {
+    cy.intercept(
+      { method: 'GET', url: '/api/v2/users/*/tokens/*' },
+      { fixture: 'userTokens.json' }
+    );
+    cy.intercept(
+      { method: 'OPTIONS', url: '/api/v2/users/*/tokens/' },
+      { fixture: 'userTokens_options.json' }
+    );
+    cy.mount(
+      <UserTokens />,
+      { path: '/users/:id/tokens', initialEntries: ['/users/20/tokens'] },
+      'activeUserExternal.json'
+    );
+    cy.get('[data-cy="external-user-token-notice"]')
+      .should('contain', 'You log in through an external login method')
+      .and('contain', 'local service account');
+  });
+});
+
+describe('UserTokens of another user', () => {
+  it('shows them to a superuser, who can revoke but not create', () => {
+    cy.intercept(
+      { method: 'GET', url: '/api/v2/users/*/tokens/*' },
+      { fixture: 'userTokens.json' }
+    );
+    cy.intercept(
+      { method: 'OPTIONS', url: '/api/v2/users/*/tokens/' },
+      { fixture: 'userTokens_options.json' }
+    );
+    cy.mount(<UserTokens />, { path: '/users/:id/tokens', initialEntries: ['/users/99/tokens'] });
+    cy.get('[data-cy="other-user-tokens"]').should('contain', 'tokens of another user');
+    cy.get('table.page-table tbody>tr').should('have.length', 3);
+    cy.contains('Create token').should('not.exist');
+    cy.get('[data-cy="revoke-token"]').should('exist');
+  });
+
+  it('does not show them to a user who is not a superuser', () => {
+    const getTokens = cy.spy().as('getTokens');
+    cy.intercept({ method: 'GET', url: '/api/v2/users/*/tokens/*' }, (req) => {
+      getTokens();
+      req.reply({ fixture: 'userTokens.json' });
+    });
+    cy.mount(
+      <UserTokens />,
+      { path: '/users/:id/tokens', initialEntries: ['/users/99/tokens'] },
+      'awxUser.json'
+    );
+    cy.contains('API tokens').should('not.exist');
+    cy.get('@getTokens').should('not.have.been.called');
   });
 });

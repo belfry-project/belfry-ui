@@ -1,26 +1,28 @@
 {
-  "id": 8,
+  "id": 1,
   "type": "o_auth2_access_token",
-  "url": "/api/v2/tokens/8/",
+  "url": "/api/v2/tokens/1/",
   "related": {
-    "user": "/api/v2/users/3/",
-    "activity_stream": "/api/v2/tokens/8/activity_stream/"
+    "user": "/api/v2/users/20/"
   },
   "summary_fields": {
     "user": {
-      "id": 3,
-      "username": "dev",
+      "id": 20,
+      "username": "jtest",
       "first_name": "",
       "last_name": ""
+    },
+    "user_capabilities": {
+      "edit": true,
+      "delete": true
     }
   },
-  "created": "2024-04-29T14:37:26.186275Z",
-  "modified": "2024-04-29T14:37:26.199763Z",
-  "description": "test token 1",
-  "user": 3,
+  "created": "2026-11-01T10:00:00.000000Z",
+  "modified": "2026-11-01T10:00:00.000000Z",
+  "description": "CI pipeline",
+  "user": 20,
   "token": "************",
-  "refresh_token": null,
-  "application": null,
-  "expires": "3023-08-31T14:37:26.177400Z",
-  "scope": "write"
+  "expires": "3026-11-01T10:00:00.000000Z",
+  "scope": "write",
+  "last_used": "2026-12-23T08:30:00.000000Z"
 }

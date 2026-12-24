@@ -72,9 +72,12 @@ export function UserPage() {
     { label: t('Roles'), page: AwxRoute.UserRoles },
   ];
 
-  // add tokens tab if the user from params(URL path) matches active user
-  if (activeAwxUser?.id !== undefined && activeAwxUser?.id.toString() === params.id) {
-    pageTabs.push({ label: t('Tokens'), page: AwxRoute.UserTokens });
+  // API tokens: your own, and for superusers those of every user
+  if (
+    activeAwxUser?.id !== undefined &&
+    (activeAwxUser.id.toString() === params.id || activeAwxUser.is_superuser)
+  ) {
+    pageTabs.push({ label: t('API tokens'), page: AwxRoute.UserTokens });
   }
 
   if (error) return <AwxError error={error} handleRefresh={refresh} />;
