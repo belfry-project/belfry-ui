@@ -1,3 +1,4 @@
+/** An API token (personal access token). The token itself is only in the answer to its creation. */
 export interface Token {
   id: number;
   type: 'o_auth2_access_token' | 'Access Token';
@@ -9,21 +10,15 @@ export interface Token {
       first_name: string;
       last_name: string;
     };
-    application: {
-      id: number;
-      name: string;
-    };
   };
   created: string;
   modified: string;
   description: string;
   user: number;
-  application: number;
   expires: string;
   scope: string;
-  /** Token */
+  /** When the token was last used, null when never */
+  last_used?: string | null;
+  /** The token. Only in the answer to the request that created it, afterwards a placeholder. */
   token?: string;
-  /** Refresh token */
-  refresh_token?: string;
-  /** Application */
 }

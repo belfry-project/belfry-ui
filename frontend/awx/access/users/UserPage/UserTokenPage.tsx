@@ -48,7 +48,7 @@ export function UserTokenPage(props: {
         type: PageActionType.Button,
         selection: PageActionSelection.Single,
         icon: TrashIcon,
-        label: t('Delete token'),
+        label: t('Revoke token'),
         onClick: (token) => deleteTokens([token]),
         isDanger: true,
         isPinned: true,
@@ -62,16 +62,16 @@ export function UserTokenPage(props: {
   return (
     <PageLayout>
       <PageHeader
-        title={t('Token')}
+        title={t('API token')}
         breadcrumbs={[
           {
-            label: props.breadcrumbLabelForPreviousPage || t('Tokens'),
+            label: props.breadcrumbLabelForPreviousPage || t('API tokens'),
             to: getPageUrl(AwxRoute.UserTokens, {
               params: { id: params.id, tokenid: params.tokenid },
             }),
           },
           {
-            label: token.summary_fields?.application?.name || t('Personal access token'),
+            label: token.description || t('API token'),
           },
         ]}
         headerActions={
@@ -84,7 +84,7 @@ export function UserTokenPage(props: {
       ></PageHeader>
       <PageRoutedTabs
         backTab={{
-          label: props.backTabLabel || t('Back to User Tokens'),
+          label: props.backTabLabel || t('Back to API tokens'),
           page: AwxRoute.UserTokens,
           persistentFilterKey: 'user tokens',
         }}

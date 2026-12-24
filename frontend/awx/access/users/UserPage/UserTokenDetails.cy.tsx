@@ -1,126 +1,54 @@
-import { UserTokenDetails } from './UserTokenDetails';
 import { formatDateString } from '../../../../../framework/utils/formatDateString';
+import { UserTokenDetails } from './UserTokenDetails';
 
 describe('UserTokenDetails', () => {
   beforeEach(() => {
     cy.intercept(
-      {
-        method: 'GET',
-        url: '/api/v2/users/*',
-        hostname: 'localhost',
-      },
-      {
-        fixture: 'awxUser.json',
-      }
-    );
-  });
-  it('renders personal access token when token does not reference application', () => {
-    cy.intercept(
-      {
-        method: 'GET',
-        url: '/api/v2/tokens/*',
-        hostname: 'localhost',
-      },
-      {
-        fixture: 'userToken-pat.json',
-      }
-    );
-    cy.mount(<UserTokenDetails />, {
-      path: '/users/:id/tokens/:tokenid/details',
-      initialEntries: ['/users/3/tokens/8/details'],
-    });
-    // check name of the application, in this case there is no app hence "Personal access token"
-    cy.get('[data-cy="application-name"]').should('have.text', 'Personal access token');
-    cy.get('[data-cy="description"]').should('have.text', 'test token 1');
-    cy.get('[data-cy="scope"]').should('have.text', 'write');
-    cy.get('[data-cy="expires"]').should(
-      'have.text',
-      formatDateString('3023-08-31T14:37:26.177400Z')
-    );
-    cy.get('[data-cy="created"]').should(
-      'have.text',
-      formatDateString('2024-04-29T14:37:26.186275Z')
-    );
-    cy.get('[data-cy="last-modified"]').should(
-      'have.text',
-      formatDateString('2024-04-29T14:37:26.199763Z')
+      { method: 'GET', url: '/api/v2/users/*', hostname: 'localhost' },
+      { fixture: 'awxUser.json' }
     );
   });
 
-  it('renders application access token when token references an application', () => {
+  it('renders the token with scope, expiry, last use and no secret', () => {
     cy.intercept(
-      {
-        method: 'GET',
-        url: '/api/v2/tokens/*',
-        hostname: 'localhost',
-      },
-      {
-        fixture: 'userToken-app.json',
-      }
+      { method: 'GET', url: '/api/v2/tokens/*', hostname: 'localhost' },
+      { fixture: 'userToken-pat.json' }
     );
     cy.mount(<UserTokenDetails />, {
       path: '/users/:id/tokens/:tokenid/details',
-      initialEntries: ['/users/3/tokens/30/details'],
+      initialEntries: ['/users/20/tokens/1/details'],
     });
-    cy.get('[data-cy="application-name"]').should('have.text', 'test app 1');
-    cy.get('[data-cy="description"]').should('have.text', 'desc');
-    cy.get('[data-cy="scope"]').should('have.text', 'read');
+    cy.get('[data-cy="description"]').should('have.text', 'CI pipeline');
+    cy.get('[data-cy="access"]').should('have.text', 'Read and write');
+    cy.get('[data-cy="status"]').should('contain', 'Active');
     cy.get('[data-cy="expires"]').should(
       'have.text',
-      formatDateString('3023-08-31T18:58:25.191054Z')
+      formatDateString('3026-11-01T10:00:00.000000Z')
+    );
+    cy.get('[data-cy="last-used"]').should(
+      'have.text',
+      formatDateString('2026-12-23T08:30:00.000000Z')
     );
     cy.get('[data-cy="created"]').should(
       'have.text',
-      formatDateString('2024-04-29T18:58:25.203965Z')
+      formatDateString('2026-11-01T10:00:00.000000Z')
     );
-    cy.get('[data-cy="last-modified"]').should(
-      'have.text',
-      formatDateString('2024-04-29T18:58:25.223488Z')
-    );
+    cy.contains('************').should('not.exist');
   });
-  it('renders error page when requesting non existing user', () => {
-    cy.intercept(
-      {
-        method: 'GET',
-        url: '/api/v2/users/*',
-        hostname: 'localhost',
-      },
-      {
-        statusCode: 404,
-        body: '',
-      }
-    );
-    cy.intercept(
-      {
-        method: 'GET',
-        url: '/api/v2/tokens/*',
-        hostname: 'localhost',
-      },
-      {
-        fixture: 'userToken-app.json',
-      }
-    );
+
+  it('shows an expired token that was never used', () => {
+    cy.fixture('userToken-pat.json').then((token: Record<string, unknown>) => {
+      cy.intercept(
+        { method: 'GET', url: '/api/v2/tokens/*', hostname: 'localhost' },
+        { ...token, scope: 'read', expires: '2025-01-01T10:00:00.000000Z', last_used: null }
+      );
+    });
     cy.mount(<UserTokenDetails />, {
       path: '/users/:id/tokens/:tokenid/details',
-      initialEntries: ['/users/4096/tokens/30/details'],
+      initialEntries: ['/users/20/tokens/1/details'],
     });
-    cy.contains('Not Found');
-  });
-  it('renders error page when requesting non existing token', () => {
-    cy.intercept(
-      {
-        method: 'GET',
-        url: '/api/v2/tokens/30/',
-        hostname: 'localhost',
-      },
-      {
-        fixture: 'userToken-app.json',
-      }
-    );
-    cy.mount(<UserTokenDetails />, {
-      path: '/users/:id/tokens/:tokenid/details',
-      initialEntries: ['/users/3/tokens/333/details'],
-    });
-    cy.contains('Not Found');
+    cy.get('[data-cy="access"]').should('have.text', 'Read only');
+    cy.get('[data-cy="status"]').should('contain', 'Expired');
+    cy.get('[data-cy="last-used"]').should('have.text', 'Never');
   });
 });

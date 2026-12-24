@@ -12,14 +12,17 @@ export function useDeleteUserTokens(onComplete: (items: Token[]) => void) {
   const bulkAction = useAwxBulkConfirmation<Token>();
   const deleteTokens = (tokens: Token[]) => {
     bulkAction({
-      title: tokens.length === 1 ? t('Permanently delete token') : t('Permanently delete tokens'),
+      title: tokens.length === 1 ? t('Revoke token') : t('Revoke tokens'),
+      prompt: t(
+        'A revoked token stops working at once and can not be restored. Scripts that use it will get an authentication error.'
+      ),
       confirmText:
         tokens.length === 1
-          ? t('Yes, I confirm that I want to delete this token.')
-          : t('Yes, I confirm that I want to delete these {{count}} tokens.', {
+          ? t('Yes, I confirm that I want to revoke this token.')
+          : t('Yes, I confirm that I want to revoke these {{count}} tokens.', {
               count: tokens.length,
             }),
-      actionButtonText: t('Delete token', { count: tokens.length }),
+      actionButtonText: tokens.length === 1 ? t('Revoke token') : t('Revoke tokens'),
       items: tokens.sort((l, r) =>
         compareStrings(l.summary_fields.user.username, r.summary_fields.user.username)
       ),

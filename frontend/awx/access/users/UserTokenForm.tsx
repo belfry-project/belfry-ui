@@ -5,20 +5,21 @@ import {
   LoadingPage,
   PageFormSelect,
   PageFormSubmitHandler,
+  PageFormTextInput,
   PageHeader,
   PageLayout,
   useGetPageUrl,
   usePageNavigate,
 } from '../../../../framework';
-import { useAwxActiveUser } from '../../common/useAwxActiveUser';
-import { AwxRoute } from '../../main/AwxRoutes';
-import { AwxUser } from '../../interfaces/User';
-import { Token } from '../../interfaces/Token';
-import { AwxPageForm } from '../../common/AwxPageForm';
-import { PageFormTextInput } from '../../../../framework';
+import { PageFormSection } from '../../../../framework/PageForm/Utils/PageFormSection';
 import { usePostRequest } from '../../../common/crud/usePostRequest';
 import { awxAPI } from '../../common/api/awx-utils';
-import { PageFormApplicationSelect } from '../../administration/applications/components/PageFormApplicationSelect';
+import { AwxPageForm } from '../../common/AwxPageForm';
+import { useAwxActiveUser } from '../../common/useAwxActiveUser';
+import { Token } from '../../interfaces/Token';
+import { AwxUser } from '../../interfaces/User';
+import { AwxRoute } from '../../main/AwxRoutes';
+import { ExternalUserTokenNotice } from './UserPage/UserTokens';
 
 export function CreateUserToken(props: { onSuccessfulCreate: (newToken: Token) => void }) {
   const params = useParams<{ id: string }>();
@@ -27,7 +28,7 @@ export function CreateUserToken(props: { onSuccessfulCreate: (newToken: Token) =
 
   useEffect(() => {
     if (activeAwxUser === undefined || activeAwxUser?.id.toString() !== params.id) {
-      // redirect to user details for the active/logged-in user
+      // tokens can only be created for yourself: back to the details of the active user
       pageNavigate(AwxRoute.UserDetails, { params: { id: activeAwxUser?.id } });
     }
   }, [activeAwxUser, params.id, pageNavigate]);
@@ -46,11 +47,11 @@ function CreateUserTokenInternal(props: { user: AwxUser; onCreate: (newToken: To
   const { t } = useTranslation();
   const getPageUrl = useGetPageUrl();
   const navigate = useNavigate();
-  const postRequest = usePostRequest<Token, Token>();
+  const postRequest = usePostRequest<Partial<Token>, Token>();
   const pageNavigate = usePageNavigate();
 
   const onCancel = () => void navigate(-1);
-  const onSubmit: PageFormSubmitHandler<Token> = async (tokenInput) => {
+  const onSubmit: PageFormSubmitHandler<Partial<Token>> = async (tokenInput) => {
     const newToken = await postRequest(awxAPI`/tokens/`, tokenInput);
     props.onCreate(newToken);
     pageNavigate(AwxRoute.UserTokenDetails, { params: { id: user.id, tokenid: newToken.id } });
@@ -59,7 +60,10 @@ function CreateUserTokenInternal(props: { user: AwxUser; onCreate: (newToken: To
   return (
     <PageLayout>
       <PageHeader
-        title={t('Create Token')}
+        title={t('Create API token')}
+        description={t(
+          'The token is shown once, right after it is created. Use it in the header "Authorization: Bearer <token>".'
+        )}
         breadcrumbs={[
           { label: t('Users'), to: getPageUrl(AwxRoute.Users) },
           {
@@ -67,12 +71,16 @@ function CreateUserTokenInternal(props: { user: AwxUser; onCreate: (newToken: To
             to: getPageUrl(AwxRoute.UserDetails, { params: { id: user.id } }),
           },
           {
-            label: t('Tokens'),
+            label: t('API tokens'),
             to: getPageUrl(AwxRoute.UserTokens, { params: { id: user.id } }),
           },
+          { label: t('Create API token') },
         ]}
       />
-      <AwxPageForm
+      <PageFormSection singleColumn>
+        <ExternalUserTokenNotice user={user} />
+      </PageFormSection>
+      <AwxPageForm<Partial<Token>>
         submitText={t('Create token')}
         onSubmit={onSubmit}
         cancelText={t('Cancel')}
@@ -88,26 +96,23 @@ function UserTokenFormInputs() {
   const { t } = useTranslation();
   return (
     <>
-      <PageFormApplicationSelect name="application" isRequired={false} />
-      <PageFormTextInput<Token>
+      <PageFormTextInput<Partial<Token>>
         name="description"
         label={t('Description')}
+        labelHelp={t('What the token is used for, so you know later which one to revoke.')}
         placeholder={t('Enter token description')}
         isRequired={false}
       />
-      <PageFormSelect<Token>
+      <PageFormSelect<Partial<Token>>
         name="scope"
-        label={t('Scope')}
-        placeholderText={t('Select a scope')}
+        label={t('Access')}
+        labelHelp={t(
+          'Read only: the token can only look at things. It is refused for everything that changes something, including launching jobs. Read and write: the token can do everything you can.'
+        )}
+        placeholderText={t('Select the access of the token')}
         options={[
-          {
-            label: t('Read'),
-            value: 'read',
-          },
-          {
-            label: t('Write'),
-            value: 'write',
-          },
+          { label: t('Read only'), value: 'read' },
+          { label: t('Read and write'), value: 'write' },
         ]}
         isRequired
       />
