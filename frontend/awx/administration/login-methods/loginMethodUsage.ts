@@ -8,7 +8,7 @@ import { AwxUser } from '../../interfaces/User';
 export async function getLinkedUserCount(authenticatorId: number): Promise<number | undefined> {
   try {
     const response = await requestGet<AwxItemsResponse<AwxUser>>(
-      awxAPI`/users/?authenticator_users__provider=${String(authenticatorId)}&page_size=1`
+      awxAPI`/users/?authenticator_users__provider__id=${String(authenticatorId)}&page_size=1`
     );
     return typeof response.count === 'number' ? response.count : undefined;
   } catch {
