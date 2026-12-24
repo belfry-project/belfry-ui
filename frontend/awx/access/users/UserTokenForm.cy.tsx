@@ -17,7 +17,7 @@ describe('CreateUserToken', () => {
     cy.get('[data-cy="scope-form-group"]').within(() => {
       cy.contains('Access');
       cy.contains('Select the access of the token');
-      cy.get('button').click();
+      cy.get('.pf-v5-c-select__toggle').click();
       cy.contains('Read only');
       cy.contains('Read and write');
     });
@@ -37,7 +37,7 @@ describe('CreateUserToken', () => {
       initialEntries: ['/users/20/tokens/create'],
     });
     cy.get('[data-cy="description"]').type('Grafana');
-    cy.get('[data-cy="scope-form-group"] button').click();
+    cy.get('[data-cy="scope-form-group"] .pf-v5-c-select__toggle').click();
     cy.contains('[role="option"]', 'Read only').click();
     cy.contains('button', 'Create token').click();
     cy.wait('@create')
@@ -66,7 +66,7 @@ describe('CreateUserToken', () => {
       'activeUserExternal.json'
     );
     cy.get('[data-cy="external-user-token-notice"]').should('be.visible');
-    cy.get('[data-cy="scope-form-group"] button').click();
+    cy.get('[data-cy="scope-form-group"] .pf-v5-c-select__toggle').click();
     cy.contains('[role="option"]', 'Read and write').click();
     cy.contains('button', 'Create token').click();
     cy.contains('API tokens are not allowed for users of an external login method.');

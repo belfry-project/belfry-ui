@@ -21,10 +21,10 @@ describe('UserTokenSecretsModal', () => {
       .and('contain', 'revoke it and create a new one');
     cy.get('[data-cy="token-value"]').within(() => {
       cy.get('input').should('have.value', tokenValue);
-      cy.get('button[aria-label="Copy to clipboard"]').should('be.visible');
+      cy.get('button[aria-label="Copy"]').should('be.visible');
     });
     cy.get('[data-cy="expires"]').should('have.text', formatDateString(token.expires));
-    cy.contains('Authorization: Bearer xyz-abc-0123456');
+    cy.get('input').last().invoke('val').should('contain', 'Authorization: Bearer xyz-abc-0123456');
     cy.get('[data-cy="token-modal-close"]').click();
     cy.get('@onClose').should('have.been.calledWith', undefined);
   });
@@ -34,7 +34,7 @@ describe('UserTokenSecretsModal', () => {
     cy.window().then((win) => {
       cy.stub(win.navigator.clipboard, 'writeText').as('copy').resolves();
     });
-    cy.get('[data-cy="token-value"] button[aria-label="Copy to clipboard"]').click();
+    cy.get('[data-cy="token-value"] button[aria-label="Copy"]').click();
     cy.get('@copy').should('have.been.calledWith', tokenValue);
   });
 });
