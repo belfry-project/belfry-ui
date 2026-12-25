@@ -51,7 +51,6 @@ export function PageFormGalaxyCredentials() {
             {credentials.map((credential, index) => (
               <li key={credential.id} data-cy={`galaxy-credential-${credential.id}`}>
                 <Flex alignItems={{ default: 'alignItemsCenter' }}>
-                  <FlexItem>{credential.name}</FlexItem>
                   <FlexItem>
                     <Button
                       variant="plain"
@@ -68,6 +67,7 @@ export function PageFormGalaxyCredentials() {
                       icon={<AngleDownIcon />}
                     />
                   </FlexItem>
+                  <FlexItem>{credential.name}</FlexItem>
                 </Flex>
               </li>
             ))}
