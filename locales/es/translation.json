@@ -2091,6 +2091,7 @@
   "The formula used to calculate failed host cost per template:": "La fórmula utilizada para calcular el coste de host fallido por plantilla:",
   "The formula used to calculate manual cost:": "La fórmula utilizada para calcular el coste manual:",
   "The full image location, including the container registry, image name, and version tag.": "The full image location, including the container registry, image name, and version tag.",
+  "The identity provider did not send a stable user identifier. Tell an administrator: the identity provider has to send a persistent NameID, or the login method needs an attribute that identifies the user.": "The identity provider did not send a stable user identifier. Tell an administrator: the identity provider has to send a persistent NameID, or the login method needs an attribute that identifies the user.",
   "The instance group cannot be deleted due to insufficient permission.": "The instance group cannot be deleted due to insufficient permission.",
   "The instance groups for this job template to run on.": "Los grupos de instancia en los que se ejecutará esta plantilla de trabajo.",
   "The instance groups for this organization to run on.": "Los grupos de instancia en los que se ejecutará esta organización.",

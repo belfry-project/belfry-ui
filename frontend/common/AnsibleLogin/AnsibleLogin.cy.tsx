@@ -31,6 +31,7 @@ describe('AnsibleLogin', () => {
     roles_failed: 'access rights could not be updated',
     provider_unavailable: 'could not be reached',
     provider_misconfigured: 'does not match the settings',
+    no_stable_identifier: 'did not send a stable user identifier',
     site_url_misconfigured: 'not set up for logins yet',
     federated_token_unavailable: 'check its federated credential',
     account_conflict: 'could not be created',

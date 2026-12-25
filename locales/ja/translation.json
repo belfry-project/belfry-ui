@@ -1910,6 +1910,7 @@
   "The formula used to calculate failed host cost per template:": "テンプレートごとの失敗したホストのコストを計算するために使用される式:",
   "The formula used to calculate manual cost:": "手動コストの計算に使用される式:",
   "The full image location, including the container registry, image name, and version tag.": "The full image location, including the container registry, image name, and version tag.",
+  "The identity provider did not send a stable user identifier. Tell an administrator: the identity provider has to send a persistent NameID, or the login method needs an attribute that identifies the user.": "The identity provider did not send a stable user identifier. Tell an administrator: the identity provider has to send a persistent NameID, or the login method needs an attribute that identifies the user.",
   "The instance group cannot be deleted due to insufficient permission.": "The instance group cannot be deleted due to insufficient permission.",
   "The instance groups for this job template to run on.": "このジョブテンプレートが実行するためのインスタンスグループ。",
   "The instance groups for this organization to run on.": "この組織が実行するためのインスタンスグループ。",
