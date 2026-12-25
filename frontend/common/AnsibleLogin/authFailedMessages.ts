@@ -44,6 +44,10 @@ export function getAuthFailedMessage(code: string | null | undefined, t: TFuncti
       return t(
         'The identity provider answered with data that does not match the settings of this login method. Tell an administrator.'
       );
+    case 'no_stable_identifier':
+      return t(
+        'The identity provider did not send a stable user identifier. Tell an administrator: the identity provider has to send a persistent NameID, or the login method needs an attribute that identifies the user.'
+      );
     case 'site_url_misconfigured':
       return t(
         'The address of this site is not set up for logins yet. An administrator has to set the base URL of the service in the system settings.'

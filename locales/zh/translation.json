@@ -1910,6 +1910,7 @@
   "The formula used to calculate failed host cost per template:": "用于计算每个模板失败的主机成本的公式：",
   "The formula used to calculate manual cost:": "用于计算手动成本的公式：",
   "The full image location, including the container registry, image name, and version tag.": "The full image location, including the container registry, image name, and version tag.",
+  "The identity provider did not send a stable user identifier. Tell an administrator: the identity provider has to send a persistent NameID, or the login method needs an attribute that identifies the user.": "The identity provider did not send a stable user identifier. Tell an administrator: the identity provider has to send a persistent NameID, or the login method needs an attribute that identifies the user.",
   "The instance group cannot be deleted due to insufficient permission.": "The instance group cannot be deleted due to insufficient permission.",
   "The instance groups for this job template to run on.": "要运行此作业模板的实例组。",
   "The instance groups for this organization to run on.": "要运行此机构的实例组。",
