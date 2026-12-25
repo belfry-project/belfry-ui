@@ -104,4 +104,19 @@ describe('AnsibleLogin', () => {
     cy.contains('Log in with').should('not.exist');
     cy.get('#pf-login-username-id').should('be.visible');
   });
+
+  it('stays on this site after the login when next leads to another address', () => {
+    cy.intercept('GET', '/api/login/', { statusCode: 200, body: '' });
+    cy.intercept('POST', '/api/login/', { statusCode: 200, body: '' }).as('login');
+    const onSuccess = cy.stub().as('onSuccess');
+    cy.mount(<AnsibleLogin loginApiUrl="/api/login/" brandImgAlt="" onSuccess={onSuccess} />, {
+      path: '/',
+      initialEntries: [`/?next=${encodeURIComponent('/\\evil.example.org')}`],
+    });
+    cy.get('#pf-login-username-id').type('user');
+    cy.get('#pf-login-password-id').type('password');
+    cy.get('button[type="submit"]').click();
+    cy.wait('@login');
+    cy.get('@onSuccess').should('have.been.calledOnce');
+  });
 });

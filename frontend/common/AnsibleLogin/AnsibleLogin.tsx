@@ -21,6 +21,7 @@ import { getCookie } from '../crud/cookie';
 import { createRequestError, RequestError } from '../crud/RequestError';
 import { AuthOption, SocialAuthLogin } from '../SocialAuthLogin';
 import { getAuthFailedMessage } from './authFailedMessages';
+import { getSafeNextUrl } from './getSafeNextUrl';
 
 export function AnsibleLogin(props: {
   /** Title for the login main body header of the login page */
@@ -60,6 +61,7 @@ export function AnsibleLogin(props: {
   const { loginApiUrl } = props;
   const queryParams = new URLSearchParams(location.search);
   const nextPath = queryParams.get('next');
+  const nextUrl = getSafeNextUrl(nextPath);
   const onSubmit = useCallback(async () => {
     try {
       const loginPageResponse = await fetch(loginApiUrl, {
@@ -104,8 +106,8 @@ export function AnsibleLogin(props: {
         }
       }
 
-      if (nextPath) {
-        window.location.href = nextPath;
+      if (nextUrl) {
+        window.location.href = nextUrl;
       } else {
         props.onSuccess?.();
       }
@@ -118,7 +120,7 @@ export function AnsibleLogin(props: {
         );
       }
     }
-  }, [loginApiUrl, password, props, t, username, nextPath]);
+  }, [loginApiUrl, password, props, t, username, nextUrl]);
 
   // The server sends the user back with ?auth_failed=<code> when a login through an external login method fails
   const authFailed = queryParams.get('auth_failed');
