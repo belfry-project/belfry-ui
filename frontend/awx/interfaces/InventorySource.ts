@@ -122,6 +122,7 @@ export interface InventorySourceForm {
         description: string;
         scm_type: string;
         status: string;
+        allow_override?: boolean;
       }
     | null
     | undefined;

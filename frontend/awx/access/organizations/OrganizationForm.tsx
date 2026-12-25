@@ -18,11 +18,15 @@ import { AwxPageForm } from '../../common/AwxPageForm';
 import { awxAPI } from '../../common/api/awx-utils';
 import { getAddedAndRemoved } from '../../common/util/getAddedAndRemoved';
 import { InstanceGroup } from '../../interfaces/InstanceGroup';
+import { Credential } from '../../interfaces/Credential';
 import { Organization } from '../../interfaces/Organization';
 import { AwxRoute } from '../../main/AwxRoutes';
+import { PageFormGalaxyCredentials } from './components/PageFormGalaxyCredentials';
+import { getGalaxyCredentialChanges } from './utils/getGalaxyCredentialChanges';
 
 type IOrganizationData = Organization & {
   instanceGroups?: InstanceGroup[];
+  galaxy_credentials?: Credential[];
 };
 
 export function CreateOrganization() {
@@ -34,7 +38,7 @@ export function CreateOrganization() {
   const postRequest = usePostRequest<{ id: number }, Organization>();
 
   const onSubmit: PageFormSubmitHandler<IOrganizationData> = async (values) => {
-    const { instanceGroups, ...organization } = values;
+    const { instanceGroups, galaxy_credentials, ...organization } = values;
     const createdOrganization = await postRequest(awxAPI`/organizations/`, organization);
     const igRequests = [];
     for (const ig of values.instanceGroups || []) {
@@ -45,6 +49,13 @@ export function CreateOrganization() {
       );
     }
     await Promise.all(igRequests);
+    // The order of the galaxy credentials is the order of association, so one after the other.
+    for (const credential of galaxy_credentials || []) {
+      await postRequest(
+        awxAPI`/organizations/${createdOrganization.id.toString()}/galaxy_credentials/`,
+        { id: credential.id }
+      );
+    }
     pageNavigate(AwxRoute.OrganizationDetails, { params: { id: createdOrganization.id } });
   };
   const onCancel = () => void navigate(-1);
@@ -85,11 +96,17 @@ export function EditOrganization() {
     swrOptions
   );
   const originalInstanceGroups = igResponse?.results;
+  const { data: galaxyResponse, error: galaxyError } = useSWR<{ results: Credential[] }, Error>(
+    awxAPI`/organizations/${id.toString()}/galaxy_credentials/?page_size=200`,
+    requestGet,
+    swrOptions
+  );
+  const originalGalaxyCredentials = galaxyResponse?.results;
 
   useInvalidateCacheOnUnmount();
 
   const onSubmit: PageFormSubmitHandler<IOrganizationData> = async (values) => {
-    const { instanceGroups, ...organization } = values;
+    const { instanceGroups, galaxy_credentials, ...organization } = values;
     const { added, removed } = getAddedAndRemoved(
       originalInstanceGroups || [],
       instanceGroups || []
@@ -117,6 +134,18 @@ export function EditOrganization() {
       );
     }
     await Promise.all(igRequests);
+    // Only send what differs, so saving without touching the field keeps the order as it is.
+    const galaxyChanges = getGalaxyCredentialChanges(
+      originalGalaxyCredentials ?? [],
+      galaxy_credentials ?? []
+    );
+    const galaxyUrl = awxAPI`/organizations/${editedOrganization.id.toString()}/galaxy_credentials/`;
+    for (const credential of galaxyChanges.remove) {
+      await postRequest(galaxyUrl, { id: credential.id, disassociate: true });
+    }
+    for (const credential of galaxyChanges.add) {
+      await postRequest(galaxyUrl, { id: credential.id });
+    }
     pageNavigate(AwxRoute.OrganizationDetails, { params: { id: editedOrganization.id } });
   };
   const onCancel = () => void navigate(-1);
@@ -138,7 +167,7 @@ export function EditOrganization() {
           },
         ]}
       />
-      {organization ? (
+      {organization && (galaxyResponse || galaxyError) ? (
         <AwxPageForm
           submitText={t('Save organization')}
           onSubmit={onSubmit}
@@ -146,6 +175,7 @@ export function EditOrganization() {
           defaultValue={{
             ...organization,
             instanceGroups: originalInstanceGroups ?? [],
+            galaxy_credentials: originalGalaxyCredentials ?? [],
           }}
         >
           <OrganizationInputs orgId={organization.id} />
@@ -180,7 +210,7 @@ function OrganizationInputs(props: { orgId?: number }) {
         label={t('Execution environment')}
         organizationId={orgId}
       />
-      {/* TODO: galaxyCredentials */}
+      <PageFormGalaxyCredentials />
     </>
   );
 }

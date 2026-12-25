@@ -48,6 +48,15 @@ export interface SourceFields extends FieldValues {
   id: number;
 }
 
+/**
+ * The branch, tag or commit only applies to a source from a project that allows to override it.
+ * For every other source the API refuses a value, so send an empty one.
+ */
+export function getScmBranch(values: InventorySourceForm) {
+  if (values.source !== 'scm' || !values.source_project?.allow_override) return '';
+  return values.scm_branch ?? '';
+}
+
 export function CreateInventorySource() {
   const { t } = useTranslation();
   const pageNavigate = usePageNavigate();
@@ -65,6 +74,7 @@ export function CreateInventorySource() {
       source_path: values?.source_path?.name,
       inventory: parseInt(params.id ?? ''),
       source_project: values?.source_project?.id,
+      scm_branch: getScmBranch(values),
     };
 
     const source = await postRequest(awxAPI`/inventory_sources/`, formValues);
@@ -144,6 +154,7 @@ export function EditInventorySource() {
       source_path: {
         name: inventorySource?.source_path,
       },
+      scm_branch: inventorySource?.scm_branch ?? '',
       verbosity: inventorySource?.verbosity,
       host_filter: inventorySource?.host_filter,
       enabled_var: inventorySource?.enabled_var,
@@ -164,6 +175,7 @@ export function EditInventorySource() {
       source_path: values?.source_path?.name ?? '',
       inventory: parseInt(params.id ?? ''),
       source_project: values?.source_project?.id,
+      scm_branch: getScmBranch(values),
     };
 
     const source = await patchRequest(
@@ -247,6 +259,7 @@ function InventorySourceInputs() {
       formContext.resetField('credential', { defaultValue: null });
       formContext.resetField('source_project', { defaultValue: {} });
       formContext.resetField('source_path', { defaultValue: '' });
+      formContext.resetField('scm_branch', { defaultValue: '' });
       setSourceType(source);
     }
 

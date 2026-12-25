@@ -59,6 +59,7 @@ export interface NotificationTemplate
   };
   messages?: MessagesType | null;
   notification_type:
+    | 'awssns'
     | 'email'
     | 'grafana'
     | 'irc'

@@ -295,6 +295,14 @@ function returnCaption(notification_type: string | null, key: string) {
     if (key === 'rocketchat_no_verify_ssl') return t('Disable SSL verification');
   }
 
+  if (notification_type === 'awssns') {
+    if (key === 'aws_region') return t('AWS region');
+    if (key === 'aws_access_key_id') return t('Access key ID');
+    if (key === 'aws_secret_access_key') return t('Secret access key');
+    if (key === 'aws_session_token') return t('Session token');
+    if (key === 'sns_topic_arn') return t('SNS topic ARN');
+  }
+
   if (notification_type === 'irc') {
     if (key === 'server') return t('IRC Server Address');
     if (key === 'nickname') return t('IRC Nick');

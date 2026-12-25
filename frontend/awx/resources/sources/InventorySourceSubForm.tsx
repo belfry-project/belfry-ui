@@ -20,6 +20,9 @@ export function InventorySourceSubForm() {
   const source = useWatch<InventorySourceForm>({
     name: 'source',
   }) as string;
+  const sourceProject = useWatch<InventorySourceForm>({
+    name: 'source_project',
+  }) as InventorySourceForm['source_project'];
   const sourceTypes = [
     'ec2',
     'gce',
@@ -78,6 +81,17 @@ export function InventorySourceSubForm() {
               name="source_path"
               isRequired
             />
+            {sourceProject?.allow_override ? (
+              <PageFormTextInput<InventorySourceForm>
+                name="scm_branch"
+                label={t('Source control branch')}
+                placeholder={t('Add a source control branch, tag or commit')}
+                labelHelpTitle={t('Source control branch')}
+                labelHelp={t(
+                  'Branch, tag or commit to use on inventory sync. Project default used if blank. Only allowed if project allow_override field is set to true.'
+                )}
+              />
+            ) : null}
           </PageFormHidden>
 
           <PageFormSingleSelect<InventorySourceForm>

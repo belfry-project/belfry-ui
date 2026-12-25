@@ -109,6 +109,7 @@ export function OrganizationPageTabs(props: { organization: Organization }) {
       tabs={[
         { label: t('Details'), page: AwxRoute.OrganizationDetails },
         { label: t('Users Access'), page: AwxRoute.OrganizationUsersAccess },
+        { label: t('Teams'), page: AwxRoute.OrganizationTeams },
         { label: t('Teams Access'), page: AwxRoute.OrganizationTeamsAccess },
         { label: t('Execution Environments'), page: AwxRoute.OrganizationExecutionEnvironments },
         { label: t('Notifications'), page: AwxRoute.OrganizationNotifications },
