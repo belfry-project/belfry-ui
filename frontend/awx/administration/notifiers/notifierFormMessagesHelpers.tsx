@@ -8,7 +8,7 @@ export function getDefaultMessages(notification_type: string | null) {
     workflow_approval: { denied: {}, running: {}, approved: {}, timed_out: {} },
   };
 
-  if (notification_type !== 'webhook') {
+  if (notification_type !== 'webhook' && notification_type !== 'awssns') {
     obj = {
       started: {
         message: `{{ job_friendly_name }} #{{ job.id }} '{{ job.name }}' {{ job.status }}: {{ url }}`,
@@ -45,7 +45,11 @@ export function getDefaultMessages(notification_type: string | null) {
   {{ job_metadata }}`;
   }
 
-  if (notification_type === 'pagerduty' || notification_type === 'webhook') {
+  if (
+    notification_type === 'pagerduty' ||
+    notification_type === 'webhook' ||
+    notification_type === 'awssns'
+  ) {
     obj.error.body = obj.started.body = obj.success.body = `{{ job_metadata }}`;
   }
 
@@ -72,6 +76,14 @@ export function getDefaultMessages(notification_type: string | null) {
     obj.workflow_approval.denied.body = `{"body": "The approval node "{{ approval_node_name }}" was denied. {{ workflow_url }}"}`;
     obj.workflow_approval.running.body = `{"body": "The approval node "{{ approval_node_name }}" needs review. This node can be viewed at: {{ workflow_url }}"}`;
     obj.workflow_approval.timed_out.body = `{"body": "The approval node "{{ approval_node_name }}" has timed out. {{ workflow_url }}"}`;
+  }
+
+  if (notification_type === 'awssns') {
+    // The same bodies as the API uses, a JSON text with the message of the workflow approval.
+    obj.workflow_approval.approved.body = `{"body": "The approval node \\"{{ approval_node_name }}\\" was approved. {{ workflow_url }}"}`;
+    obj.workflow_approval.denied.body = `{"body": "The approval node \\"{{ approval_node_name }}\\" was denied. {{ workflow_url }}"}`;
+    obj.workflow_approval.running.body = `{"body": "The approval node \\"{{ approval_node_name }}\\" needs review. This node can be viewed at: {{ workflow_url }}"}`;
+    obj.workflow_approval.timed_out.body = `{"body": "The approval node \\"{{ approval_node_name }}\\" has timed out. {{ workflow_url }}"}`;
   }
 
   return obj;

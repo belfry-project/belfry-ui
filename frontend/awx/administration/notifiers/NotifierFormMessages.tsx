@@ -36,7 +36,7 @@ export function NotifierFormMessages(props: {
     hasBody = true;
   }
 
-  if (notification_type === 'webhook') {
+  if (notification_type === 'webhook' || notification_type === 'awssns') {
     hasBody = true;
     hasMessages = false;
   }

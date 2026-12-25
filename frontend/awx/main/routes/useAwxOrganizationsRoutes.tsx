@@ -6,6 +6,7 @@ import { CreateOrganization, EditOrganization } from '../../access/organizations
 import { OrganizationUserAccess } from '../../access/organizations/OrganizationPage/OrganizationUserAccess';
 import { OrganizationDetails } from '../../access/organizations/OrganizationPage/OrganizationDetails';
 import { OrganizationPage } from '../../access/organizations/OrganizationPage/OrganizationPage';
+import { OrganizationTeams } from '../../access/organizations/OrganizationPage/OrganizationTeams';
 import { OrganizationTeamsAccess } from '../../access/organizations/OrganizationPage/OrganizationTeamsAccess';
 import { Organizations } from '../../access/organizations/Organizations';
 import { AwxRoute } from '../AwxRoutes';
@@ -46,6 +47,11 @@ export function useAwxOrganizationRoutes() {
               id: AwxRoute.OrganizationUsersAccess,
               path: 'user-access',
               element: <OrganizationUserAccess />,
+            },
+            {
+              id: AwxRoute.OrganizationTeams,
+              path: 'teams',
+              element: <OrganizationTeams />,
             },
             {
               id: AwxRoute.OrganizationTeamsAccess,

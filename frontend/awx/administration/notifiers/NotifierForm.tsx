@@ -234,6 +234,7 @@ function NotifierForm(props: { mode: 'add' | 'edit' }) {
             placeholder={t('Choose a notification type')}
             isRequired={true}
             options={[
+              { value: 'awssns', label: t('AWS SNS') },
               { value: 'email', label: t('Email') },
               { value: 'grafana', label: t('Grafana') },
               { value: 'irc', label: t('IRC') },

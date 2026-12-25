@@ -161,6 +161,7 @@ export enum AwxRoute {
   OrganizationDetails = 'awx-organization-details',
   OrganizationUsersAccess = 'awx-organization-users',
   OrganizationTeamsAccess = 'awx-organization-teams',
+  OrganizationTeams = 'awx-organization-teams-list',
   OrganizationExecutionEnvironments = 'awx-organization-execution-environments',
   OrganizationNotifications = 'awx-organization-notifications',
   OrganizationAddUsers = 'awx-organization-add-users',

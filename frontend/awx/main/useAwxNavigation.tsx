@@ -10,7 +10,6 @@ import { CreateRole, EditRole } from '../access/roles/RoleForm';
 import { AwxSettingsCategoryDetailsPage } from '../administration/settings/AwxSettingsCategoryDetails';
 import { AwxSettingsCategoryForm } from '../administration/settings/AwxSettingsCategoryForm';
 import { Topology } from '../administration/topology/Topology';
-import { Reports } from '../analytics/Reports/Reports';
 import { SubscriptionUsage } from '../analytics/subscription-usage/SubscriptionUsage';
 import { useAwxActiveUser } from '../common/useAwxActiveUser';
 import { AwxOverview } from '../overview/AwxOverview';
@@ -101,12 +100,8 @@ export function useAwxNavigation() {
       label: t('Analytics'),
       path: 'analytics',
       children: [
-        {
-          id: AwxRoute.AutomationCalculator,
-          label: t('Automation Calculator'),
-          path: 'automation-calculator',
-          element: <Reports />,
-        },
+        // The Automation Calculator report is left out: it needs Red Hat Automation Analytics,
+        // which is not available without a Red Hat subscription.
         {
           id: AwxRoute.HostMetrics,
           label: t('Host Metrics'),

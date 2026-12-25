@@ -52,6 +52,10 @@ export function InnerForm(props: { notification_type: string }) {
     return <IrcForm />;
   }
 
+  if (notification_type === 'awssns') {
+    return <AwsSnsForm />;
+  }
+
   return <></>;
 }
 
@@ -410,6 +414,46 @@ function RocketchatForm() {
   );
 }
 
+function AwsSnsForm() {
+  const { t } = useTranslation();
+  return (
+    <>
+      <PageFormTextInput<NotificationTemplate>
+        type={'text'}
+        name={'notification_configuration.aws_region'}
+        label={t('AWS region')}
+        labelHelp={getLabelHelp('awssns', 'aws_region', t)}
+      />
+
+      <PageFormTextInput<NotificationTemplate>
+        type={'text'}
+        name={'notification_configuration.aws_access_key_id'}
+        label={t('Access key ID')}
+        labelHelp={getLabelHelp('awssns', 'aws_access_key_id', t)}
+      />
+
+      <PageFormTextInput<NotificationTemplate>
+        type={'password'}
+        name={'notification_configuration.aws_secret_access_key'}
+        label={t('Secret access key')}
+      />
+
+      <PageFormTextInput<NotificationTemplate>
+        type={'password'}
+        name={'notification_configuration.aws_session_token'}
+        label={t('Session token')}
+      />
+
+      <PageFormTextInput<NotificationTemplate>
+        type={'text'}
+        name={'notification_configuration.sns_topic_arn'}
+        label={t('SNS topic ARN')}
+        isRequired
+      />
+    </>
+  );
+}
+
 function IrcForm() {
   const { t } = useTranslation();
   return (
@@ -513,6 +557,18 @@ export function getLabelHelp(
 
   if (notification_type === 'grafana' && key === 'annotation_tags') {
     return t('Use one annotation tag per line, without commas.');
+  }
+
+  if (notification_type === 'awssns' && key === 'aws_region') {
+    return t(
+      'The AWS region of the SNS topic, for example eu-west-1. When left empty, the region of the environment is used.'
+    );
+  }
+
+  if (notification_type === 'awssns' && key === 'aws_access_key_id') {
+    return t(
+      'Leave the access key, secret key and session token empty to use the credentials of the environment, for example a role.'
+    );
   }
 
   if (notification_type === 'webhook' && key === 'headers') {
