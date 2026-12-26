@@ -29,7 +29,7 @@ const mockTemplates = {
   results: [mockTemplate],
 };
 describe('ScheduleEditWizard', () => {
-  before(() => {
+  beforeEach(() => {
     cy.intercept({ method: 'GET', url: awxAPI`/schedules/zoneinfo` }, zones);
   });
   beforeEach(() => {

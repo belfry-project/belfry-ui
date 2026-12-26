@@ -8,14 +8,15 @@ import { PlusCircleIcon } from '@patternfly/react-icons';
 import { useFormContext } from 'react-hook-form';
 import { RuleListItemType, ScheduleFormWizard } from '../types';
 import { usePageWizard } from '../../../../../framework/PageWizard/PageWizardProvider';
-import { DateTime } from 'luxon';
-import { RRule, datetime } from 'rrule';
+import { useGet24HourTime } from '../hooks/useGet24HourTime';
+import { setRuleStart } from '../hooks/ruleOptions';
 
 export function RulesStep() {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState<boolean | number>(false);
   const { setValue, getValues } = useFormContext();
   const { wizardData } = usePageWizard();
+  const get24Hour = useGet24HourTime();
 
   const { timezone } = wizardData as ScheduleFormWizard;
   const rules = getValues('rules') as RuleListItemType[];
@@ -26,23 +27,13 @@ export function RulesStep() {
       startDateTime: { date, time },
     } = wizardData as ScheduleFormWizard;
 
-    const [startHour, startMinute] = time.split(':');
-    const isStartPM = time.includes('PM');
-    const start = DateTime.fromISO(`${date}`).set({
-      hour: isStartPM ? parseInt(startHour, 10) + 12 : parseInt(`${startHour}`, 10),
-      minute: parseInt(startMinute, 10),
-    });
-    const { year, month, day, hour, minute } = start;
-    const updatedRules = (rules || []).map(({ rule, id }) => {
-      const newRule = new RRule({
-        ...rule.options,
-        tzid: timezone,
-        dtstart: datetime(year, month, day, hour, minute),
-      });
-      return { rule: newRule, id };
-    });
+    const { hour, minute } = get24Hour(time);
+    const updatedRules = (rules || []).map(({ rule, id }) => ({
+      rule: setRuleStart(rule, { date, hour, minute }, timezone),
+      id,
+    }));
     setValue('rules', updatedRules);
-  }, [rules, wizardData, setValue]);
+  }, [rules, wizardData, setValue, get24Hour]);
   return (
     <PageFormSection singleColumn>
       {!isOpen && hasRules && (

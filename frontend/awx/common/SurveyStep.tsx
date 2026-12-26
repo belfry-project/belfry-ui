@@ -63,7 +63,7 @@ export function SurveyStep({
     survey_spec?.spec?.forEach((obj: Spec) => {
       const surveyVariable = surveyStep?.survey?.[obj?.variable];
 
-      if (surveyVariable) {
+      if (surveyVariable !== undefined && surveyVariable !== null) {
         survey[obj.variable] = surveyVariable;
         return;
       }

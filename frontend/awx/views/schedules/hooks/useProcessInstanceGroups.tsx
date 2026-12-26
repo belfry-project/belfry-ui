@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { useAbortController } from '../../../../../framework/hooks/useAbortController';
 import { usePostRequest } from '../../../../common/crud/usePostRequest';
 import { awxAPI } from '../../../common/api/awx-utils';
-import { getAddedAndRemoved } from '../../../common/util/getAddedAndRemoved';
+import { getAssociationChanges } from './scheduleValues';
 import { InstanceGroup } from '../../../interfaces/InstanceGroup';
 import { LaunchConfiguration } from '../../../interfaces/LaunchConfiguration';
 import { PromptFormValues } from '../../../resources/templates/WorkflowVisualizer/types';
@@ -16,52 +16,37 @@ export const useProcessInstanceGroups = () => {
     async (
       scheduleId: number,
       instance_groups: PromptFormValues['instance_groups'],
-      launch_config: LaunchConfiguration | null
+      launch_config: LaunchConfiguration | null,
+      saved: { id: number }[] = []
     ) => {
-      const hasInstanceGroupsPrompt = launch_config?.ask_instance_groups_on_launch;
-      const existingInstanceGroups = launch_config?.defaults.instance_groups;
+      if (!launch_config?.ask_instance_groups_on_launch) return;
+      const { added, removed } = getAssociationChanges(
+        instance_groups,
+        saved,
+        launch_config.defaults.instance_groups
+      );
+      const disassociationPromises = removed.map((group) =>
+        postDisassociate(
+          awxAPI`/schedules/${scheduleId.toString()}/instance_groups/`,
+          {
+            id: group.id,
+            disassociate: true,
+          },
+          abortController.signal
+        )
+      );
 
-      if (hasInstanceGroupsPrompt) {
-        const { added, removed } = getAddedAndRemoved(
-          existingInstanceGroups || [],
-          instance_groups || ([] as InstanceGroup[])
-        );
+      const associationPromises = added.map((group) =>
+        postAssociateInstanceGroup(
+          awxAPI`/schedules/${scheduleId.toString()}/instance_groups/`,
+          {
+            id: group.id,
+          },
+          abortController.signal
+        )
+      );
 
-        const disassociationPromises = removed.map((group: { id: number }) =>
-          postDisassociate(
-            awxAPI`/schedules/${scheduleId.toString()}/instance_groups/`,
-            {
-              id: group.id,
-              disassociate: true,
-            },
-            abortController.signal
-          )
-        );
-
-        const associationPromises = added.map((group) =>
-          postAssociateInstanceGroup(
-            awxAPI`/schedules/${scheduleId.toString()}/instance_groups/`,
-            {
-              id: group.id,
-            },
-            abortController.signal
-          )
-        );
-
-        await Promise.all([...disassociationPromises, ...associationPromises]);
-      } else if (existingInstanceGroups) {
-        const disassociationPromises = existingInstanceGroups.map((group: { id: number }) =>
-          postDisassociate(
-            awxAPI`/schedules/${scheduleId.toString()}/instance_groups/`,
-            {
-              id: group.id,
-              disassociate: true,
-            },
-            abortController.signal
-          )
-        );
-        await Promise.all(disassociationPromises);
-      }
+      await Promise.all([...disassociationPromises, ...associationPromises]);
     },
     [postDisassociate, postAssociateInstanceGroup, abortController]
   );

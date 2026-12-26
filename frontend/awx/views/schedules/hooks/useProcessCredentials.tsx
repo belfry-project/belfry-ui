@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { useAbortController } from '../../../../../framework/hooks/useAbortController';
 import { usePostRequest } from '../../../../common/crud/usePostRequest';
 import { awxAPI } from '../../../common/api/awx-utils';
-import { getAddedAndRemoved } from '../../../common/util/getAddedAndRemoved';
+import { getAssociationChanges } from './scheduleValues';
 import { Credential } from '../../../interfaces/Credential';
 import { LaunchConfiguration } from '../../../interfaces/LaunchConfiguration';
 import { PromptFormValues } from '../../../resources/templates/WorkflowVisualizer/types';
@@ -16,39 +16,37 @@ export const useProcessCredentials = () => {
     async (
       scheduleId: number,
       credentials: PromptFormValues['credentials'],
-      launch_config: LaunchConfiguration | null
+      launch_config: LaunchConfiguration | null,
+      saved: { id: number }[] = []
     ) => {
-      const promptCredentials = credentials || [];
-      const templateCredentials = launch_config?.defaults.credentials || [];
+      if (!launch_config?.ask_credential_on_launch) return;
+      const { added, removed } = getAssociationChanges(
+        credentials as { id: number }[],
+        saved,
+        launch_config?.defaults.credentials
+      );
+      const disassociationPromises = removed.map((credential) =>
+        postDisassociate(
+          awxAPI`/schedules/${scheduleId.toString()}/credentials/`,
+          {
+            id: credential.id,
+            disassociate: true,
+          },
+          abortController.signal
+        )
+      );
 
-      if (promptCredentials) {
-        const { added, removed } = getAddedAndRemoved(
-          promptCredentials.length ? promptCredentials : ([] as { id: number }[]),
-          templateCredentials
-        );
-        const disassociationPromises = removed.map((credential: { id: number }) =>
-          postDisassociate(
-            awxAPI`/schedules/${scheduleId.toString()}/credentials/`,
-            {
-              id: credential.id,
-              disassociate: true,
-            },
-            abortController.signal
-          )
-        );
+      const associationPromises = added.map((credential) =>
+        postAssociateCredential(
+          awxAPI`/schedules/${scheduleId.toString()}/credentials/`,
+          {
+            id: credential.id,
+          },
+          abortController.signal
+        )
+      );
 
-        const associationPromises = added.map((credential) =>
-          postAssociateCredential(
-            awxAPI`/schedules/${scheduleId.toString()}/credentials/`,
-            {
-              id: credential.id,
-            },
-            abortController.signal
-          )
-        );
-
-        await Promise.all([...disassociationPromises, ...associationPromises]);
-      }
+      await Promise.all([...disassociationPromises, ...associationPromises]);
     },
     [postDisassociate, postAssociateCredential, abortController]
   );
