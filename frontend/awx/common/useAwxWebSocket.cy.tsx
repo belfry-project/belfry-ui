@@ -35,6 +35,20 @@ function mountWithBrokenServer() {
   );
 }
 
+/** The clock moves less than the pause of 30 seconds, so a new attempt can only come from the event. */
+function expectAttemptAtOnce(sendEvent: () => void) {
+  let before = 0;
+  cy.then(() => {
+    before = attempts;
+    sendEvent();
+  });
+  for (let i = 0; i < 10; i++) {
+    cy.wait(100);
+    cy.tick(20);
+  }
+  cy.then(() => expect(attempts).to.be.greaterThan(before));
+}
+
 describe('WebSocketProvider reconnect', () => {
   it('has pauses that grow up to 30 seconds', () => {
     expect([0, 1, 2, 3, 4, 5, 6, 20].map(getReconnectInterval)).to.deep.equal([
@@ -57,14 +71,8 @@ describe('WebSocketProvider reconnect', () => {
       cy.wait(150);
       cy.tick(31000);
     }
-    cy.wait(300);
-    let before = 0;
-    cy.then(() => {
-      before = attempts;
-      window.dispatchEvent(new Event('online'));
-    });
-    cy.wait(500);
-    cy.then(() => expect(attempts).to.be.greaterThan(before));
+    cy.get('[data-cy="state"]').should('have.text', 'CLOSED');
+    expectAttemptAtOnce(() => window.dispatchEvent(new Event('online')));
   });
 
   it('tries at once when the page is shown again', () => {
@@ -73,13 +81,7 @@ describe('WebSocketProvider reconnect', () => {
       cy.wait(150);
       cy.tick(31000);
     }
-    cy.wait(300);
-    let before = 0;
-    cy.then(() => {
-      before = attempts;
-      document.dispatchEvent(new Event('visibilitychange'));
-    });
-    cy.wait(500);
-    cy.then(() => expect(attempts).to.be.greaterThan(before));
+    cy.get('[data-cy="state"]').should('have.text', 'CLOSED');
+    expectAttemptAtOnce(() => document.dispatchEvent(new Event('visibilitychange')));
   });
 });
