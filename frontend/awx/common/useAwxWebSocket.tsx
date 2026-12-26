@@ -32,9 +32,20 @@ function useWebSocket() {
   return useContext(WebSocketContext);
 }
 
+/** The pause before a new attempt to connect: 1, 2, 4, 8, 16 seconds, and then 30 seconds. */
+export function getReconnectInterval(lastAttemptNumber: number) {
+  return Math.min(1000 * 2 ** lastAttemptNumber, 30000);
+}
+
 export function WebSocketProvider(props: { children?: ReactNode }) {
   const [webSocketUrl, setWebSocketUrl] = useState<string | null>(null);
-  const webSocket = useReactWebSocket(webSocketUrl, { shouldReconnect: () => true });
+  const [baseUrl, setBaseUrl] = useState<string | null>(null);
+  const webSocket = useReactWebSocket(webSocketUrl, {
+    shouldReconnect: () => true,
+    // Live updates keep trying, with pauses that grow up to 30 seconds.
+    reconnectAttempts: Number.MAX_SAFE_INTEGER,
+    reconnectInterval: getReconnectInterval,
+  });
   const [subscriptions, setSubscriptions] = useState<Subscriptions>({});
 
   useEffect(() => {
@@ -47,10 +58,31 @@ export function WebSocketProvider(props: { children?: ReactNode }) {
     }
     new_uri += '//' + loc.host;
     new_uri += process.env.AWX_WEBSOCKET_PREFIX;
+    setBaseUrl(new_uri);
     setWebSocketUrl(new_uri);
   }, []);
 
   const { sendMessage, readyState } = webSocket;
+
+  // When the browser comes online or the page is shown again, a connection that is closed does
+  // not wait for its next attempt. The address is cleared and set again, which connects at once.
+  useEffect(() => {
+    if (webSocketUrl === null && baseUrl) setWebSocketUrl(baseUrl);
+  }, [webSocketUrl, baseUrl]);
+  const isClosed = readyState === ReadyState.CLOSED || readyState === ReadyState.CLOSING;
+  useEffect(() => {
+    if (!baseUrl) return;
+    const reconnect = () => {
+      if (document.visibilityState === 'hidden' || !isClosed) return;
+      setWebSocketUrl(null);
+    };
+    window.addEventListener('online', reconnect);
+    document.addEventListener('visibilitychange', reconnect);
+    return () => {
+      window.removeEventListener('online', reconnect);
+      document.removeEventListener('visibilitychange', reconnect);
+    };
+  }, [baseUrl, isClosed]);
 
   useEffect(() => {
     const csrftoken = getCookie('csrftoken');
