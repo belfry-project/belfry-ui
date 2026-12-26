@@ -88,7 +88,7 @@ export function CreateContainerGroup() {
           credential: null,
           pod_spec_override: jsonToYaml(
             JSON.stringify(data?.actions?.POST?.pod_spec_override.default)
-          ),
+          ).trimEnd(),
           max_concurrent_jobs: 0,
           max_forks: 0,
         }}
