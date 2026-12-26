@@ -103,7 +103,7 @@ export function PromptReviewDetails() {
   const { data: surveyConfig } = useGet<Survey>(getSurveySpecUrl(template));
   const { data: ee } = useGetItem<ExecutionEnvironment>(
     awxAPI`/execution_environments/`,
-    String(execution_environment)
+    execution_environment ?? undefined
   );
 
   const jobTags = typeof job_tags === 'string' ? parseStringToTagArray(job_tags) : job_tags;

@@ -54,7 +54,7 @@ function useAggregateJobTemplateDetails({
 
   const { data: fetchedEE } = useGetItem<ExecutionEnvironment>(
     awxAPI`/execution_environments/`,
-    String(promptValues?.execution_environment)
+    promptValues?.execution_environment ?? undefined
   );
 
   const credentials =

@@ -6,7 +6,7 @@ import {
   Grid,
   GridItem,
 } from '@patternfly/react-core';
-import { Dispatch, SetStateAction, useEffect } from 'react';
+import { Dispatch, SetStateAction, useEffect, useRef } from 'react';
 import { Controller, FieldPath, useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { PageFormSelect, PageFormTextInput, PageWizardStep } from '../../../../../../framework';
@@ -88,8 +88,14 @@ export function NodeTypeStep(props: { hasSourceNode?: boolean }) {
     }
   }, [nodeType, getFieldState, setValue, reset, allSteps, setWizardData, setStepData, getValues]);
 
+  // A resource belongs to one type. It is emptied when the type changes, not when the form opens:
+  // then it holds the resource of the step that is edited.
+  const previousNodeType = useRef(nodeType);
   useEffect(() => {
+    if (previousNodeType.current === nodeType) return;
+    previousNodeType.current = nodeType;
     setValue('resource', null);
+    setValue('launch_config', null);
   }, [nodeType, setValue]);
 
   useEffect(() => {
@@ -139,6 +145,7 @@ export function NodeTypeStep(props: { hasSourceNode?: boolean }) {
           ...prev,
           launch_config: launchConfigResults,
         }));
+        setValue('launch_config', launchConfigResults);
 
         if (stepData.nodePromptsStep && nodeResource) {
           const { isDirty: isNodeTypeDirty } = getFieldState('node_type');
@@ -156,6 +163,7 @@ export function NodeTypeStep(props: { hasSourceNode?: boolean }) {
         }
       } else {
         setWizardData((prev) => ({ ...prev, launch_config: null }));
+        setValue('launch_config', null);
       }
     };
 

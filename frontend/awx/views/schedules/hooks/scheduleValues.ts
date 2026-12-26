@@ -196,6 +196,22 @@ export function getNewExtraData(
   return mergeExtraData(variables, launchConfig?.survey_enabled ? survey : undefined, days);
 }
 
+/**
+ * The survey step shows the default answer for a question the schedule has no answer to. Such an
+ * answer is not saved when it is still the default: the schedule keeps following the template.
+ */
+function getAnswersOfUser(original: ScheduleOriginal, survey: object | undefined) {
+  const answers: { [key: string]: unknown } = { ...survey };
+  (original.survey?.spec ?? []).forEach(({ variable, type, default: value }) => {
+    if (variable in (original.schedule.extra_data ?? {}) || !(variable in answers)) return;
+    const shown = type === 'multiselect' ? String(value ?? '').split('\n') : String(value ?? '');
+    const answer = answers[variable] as string | number | string[] | null | undefined;
+    const given = Array.isArray(answer) ? answer.map(String) : String(answer ?? '');
+    if (isDeepEqual(shown, given)) delete answers[variable];
+  });
+  return answers;
+}
+
 /** The new extra data of a saved schedule, or nothing when it did not change. */
 export function getChangedExtraData(
   original: ScheduleOriginal,
@@ -209,7 +225,9 @@ export function getChangedExtraData(
     launchConfig?.ask_variables_on_launch && prompt?.extra_vars !== initialPrompt.extra_vars
       ? parseVariableField(prompt?.extra_vars ?? '')
       : getSavedVariables(original);
-  const answers = launchConfig?.survey_enabled ? survey : getSavedSurveyAnswers(original);
+  const answers = launchConfig?.survey_enabled
+    ? getAnswersOfUser(original, survey)
+    : getSavedSurveyAnswers(original);
   const extraData = mergeExtraData(variables, answers, days);
   return isDeepEqual(extraData, original.schedule.extra_data) ? undefined : extraData;
 }
