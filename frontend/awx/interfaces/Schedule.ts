@@ -34,5 +34,6 @@ export interface Schedule
   };
   extra_data: {
     days?: number;
+    [variable: string]: unknown;
   };
 }

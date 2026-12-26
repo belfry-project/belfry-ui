@@ -1,11 +1,10 @@
-import { Label } from 'dagre';
 import { useCallback } from 'react';
 import { useAbortController } from '../../../../../framework/hooks/useAbortController';
 import { requestGet } from '../../../../common/crud/Data';
 import { usePostRequest } from '../../../../common/crud/usePostRequest';
 import { AwxItemsResponse } from '../../../common/AwxItemsResponse';
 import { awxAPI } from '../../../common/api/awx-utils';
-import { getAddedAndRemoved } from '../../../common/util/getAddedAndRemoved';
+import { getAssociationChanges } from './scheduleValues';
 import { LaunchConfiguration } from '../../../interfaces/LaunchConfiguration';
 import { Organization } from '../../../interfaces/Organization';
 import { PromptFormValues } from '../../../resources/templates/WorkflowVisualizer/types';
@@ -26,58 +25,45 @@ export const useProcessLabels = () => {
       scheduleId: number,
       labels: PromptFormValues['labels'],
       launch_config: LaunchConfiguration | null,
-      organization?: number | null
+      organization?: number | null,
+      saved: { id: number }[] = []
     ) => {
-      const hasLabelsPrompt = launch_config?.ask_labels_on_launch;
-      const existingLabels = launch_config?.defaults?.labels;
+      if (!launch_config?.ask_labels_on_launch) return;
+      const { added, removed } = getAssociationChanges(
+        labels,
+        saved,
+        launch_config.defaults?.labels
+      );
+      const defaultOrganization = added.some((label) => !label.id)
+        ? organization ?? (await getDefaultOrganization())
+        : undefined;
 
-      if (hasLabelsPrompt) {
-        const defaultOrganization = organization ?? (await getDefaultOrganization());
+      const disassociationPromises = removed.map((label) =>
+        postDisassociate(
+          awxAPI`/schedules/${scheduleId.toString()}/labels/`,
+          {
+            id: label.id,
+            disassociate: true,
+          },
+          abortController.signal
+        )
+      );
 
-        const { added, removed } = getAddedAndRemoved(
-          existingLabels || [],
-          labels || ([] as Label[])
-        );
-
-        const disassociationPromises = removed.map((label: { id: number }) =>
-          postDisassociate(
+      const associationPromises = added.map(
+        (label: { name: string; id?: number; organization?: number }) =>
+          postAssociateLabel(
             awxAPI`/schedules/${scheduleId.toString()}/labels/`,
-            {
-              id: label.id,
-              disassociate: true,
-            },
+            label.id
+              ? { id: label.id }
+              : {
+                  name: label.name,
+                  organization: label?.organization ?? (defaultOrganization as number),
+                },
             abortController.signal
           )
-        );
+      );
 
-        const associationPromises = added.map(
-          (label: { name: string; id?: number; organization?: number }) =>
-            postAssociateLabel(
-              awxAPI`/schedules/${scheduleId.toString()}/labels/`,
-              label.id
-                ? { id: label.id }
-                : {
-                    name: label.name,
-                    organization: label?.organization ?? defaultOrganization,
-                  },
-              abortController.signal
-            )
-        );
-
-        await Promise.all([...disassociationPromises, ...associationPromises]);
-      } else if (existingLabels) {
-        const disassociationPromises = existingLabels.map((label: { id: number }) =>
-          postDisassociate(
-            awxAPI`/schedules/${scheduleId.toString()}/labels/`,
-            {
-              id: label.id,
-              disassociate: true,
-            },
-            abortController.signal
-          )
-        );
-        await Promise.all(disassociationPromises);
-      }
+      await Promise.all([...disassociationPromises, ...associationPromises]);
     },
     [postDisassociate, postAssociateLabel, abortController]
   );

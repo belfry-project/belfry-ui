@@ -68,14 +68,14 @@ export function RuleForm(
     const dateString = `${year}${pad(month)}${pad(day)}T${pad(hour)}${pad(minute)}00`;
     const rrulestring = `DTSTART;TZID=${timezone}:${dateString}`;
     const ruleStart = RRule.fromString(rrulestring);
-    const rule = new RRule({ ...ruleStart.options, ...rest });
+    let untilValue: Date | null = null;
     if (until !== null) {
       const untilTime = until?.time;
       const untilDate = until?.date;
       if (untilDate && untilTime) {
         const utcDate = DateTime.fromISO(`${untilDate}`).set(get24Hour(untilTime)).toUTC();
         const { year, month, day, hour, minute } = utcDate;
-        rule.options.until = datetime(year, month, day, hour, minute);
+        untilValue = datetime(year, month, day, hour, minute);
       } else {
         if (untilDate) {
           // This block is used when the user enters a date, but no time.
@@ -84,7 +84,7 @@ export function RuleForm(
 
           const utcDate = DateTime.fromISO(`${untilDate}`).toUTC();
           const { year, day, month, hour, minute } = utcDate;
-          rule.options.until = datetime(year, month, day, hour, minute);
+          untilValue = datetime(year, month, day, hour, minute);
         }
         if (untilTime) {
           // This block is used when the user enters a time, but no date.
@@ -96,10 +96,16 @@ export function RuleForm(
             .set(get24Hour(untilTime))
             .toUTC();
 
-          rule.options.until = datetime(year, month, day, hour, minute);
+          untilValue = datetime(year, month, day, hour, minute);
         }
       }
     }
+    // Only what the user chose goes into the rule. The hours, minutes and seconds follow the start time.
+    const rule = new RRule({
+      ...ruleStart.origOptions,
+      ...rest,
+      ...(untilValue ? { until: untilValue } : {}),
+    });
 
     const itemId = ruleId
       ? ruleId

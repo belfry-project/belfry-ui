@@ -8,13 +8,14 @@ import { PlusCircleIcon } from '@patternfly/react-icons';
 import { useFormContext } from 'react-hook-form';
 import { RuleListItemType, ScheduleFormWizard } from '../types';
 import { usePageWizard } from '../../../../../framework/PageWizard/PageWizardProvider';
-import { DateTime } from 'luxon';
-import { RRule, datetime } from 'rrule';
+import { useGet24HourTime } from '../hooks/useGet24HourTime';
+import { setRuleStart } from '../hooks/ruleOptions';
 
 export function ExceptionsStep() {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState<boolean | number>(false);
   const { getValues, setValue } = useFormContext();
+  const get24Hour = useGet24HourTime();
   const exceptions = getValues('exceptions') as RuleListItemType[];
   const hasExceptions = exceptions?.length > 0;
   const { setStepData, wizardData } = usePageWizard();
@@ -26,24 +27,14 @@ export function ExceptionsStep() {
       startDateTime: { date, time },
     } = wizardData as ScheduleFormWizard;
 
-    const [startHour, startMinute] = time.split(':');
-    const isStartPM = time.includes('PM');
-    const start = DateTime.fromISO(`${date}`).set({
-      hour: isStartPM ? parseInt(startHour, 10) + 12 : parseInt(`${startHour}`, 10),
-      minute: parseInt(startMinute, 10),
-    });
-    const { year, month, day, hour, minute } = start;
-    const updatedExceptions = (exceptions || []).map(({ rule, id }) => {
-      const newRule = new RRule({
-        ...rule.options,
-        tzid: timezone,
-        dtstart: datetime(year, month, day, hour, minute),
-      });
-      return { rule: newRule, id };
-    });
+    const { hour, minute } = get24Hour(time);
+    const updatedExceptions = (exceptions || []).map(({ rule, id }) => ({
+      rule: setRuleStart(rule, { date, hour, minute }, timezone),
+      id,
+    }));
 
     setValue('exceptions', updatedExceptions);
-  }, [setStepData, setValue, exceptions, timezone, rules, wizardData]);
+  }, [setStepData, setValue, exceptions, timezone, rules, wizardData, get24Hour]);
 
   return (
     <PageFormSection singleColumn>

@@ -8,6 +8,7 @@ import { useFormContext } from 'react-hook-form';
 import { usePageWizard } from '../../../../../framework/PageWizard/PageWizardProvider';
 import { RULES_DEFAULT_VALUES } from '../wizard/constants';
 import { dateToInputDateTime } from '../../../../../framework/utils/dateTimeHelpers';
+import { getOwnRuleOptions } from './ruleOptions';
 
 export function useRuleRowActions(
   rules: RuleListItemType[],
@@ -58,8 +59,11 @@ export function useRuleRowActions(
             );
           }
 
+          const ownOptions = getOwnRuleOptions(rule.rule);
           const ruleData = {
             ...rule.rule.options,
+            byhour: ownOptions.byhour ?? null,
+            byminute: ownOptions.byminute ?? null,
             endType: rule.rule.options.count
               ? 'count'
               : rule.rule.options.until
