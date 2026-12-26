@@ -1,3 +1,4 @@
+import isDeepEqual from 'fast-deep-equal';
 import { Button, ButtonVariant, Icon, Tooltip } from '@patternfly/react-core';
 import { KeyIcon, UndoIcon } from '@patternfly/react-icons';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -234,7 +235,8 @@ export function EditCredential() {
   const [accumulatedPluginValues, setAccumulatedPluginValues] = useState<
     CredentialPluginsInputSource[]
   >([]);
-  const [pluginsToDelete, setPluginsToDelete] = useState<string[]>([]);
+  // The fields that lost their link are found by comparing with the links that are saved.
+  const [, setPluginsToDelete] = useState<string[]>([]);
   const { cache } = useSWRConfig();
 
   useEffect(() => {
@@ -247,12 +249,6 @@ export function EditCredential() {
           )
       );
       const updatedValues = [...filteredPrev, ...credentialPluginValues];
-      // mark any fields previously handled by a plugin that have been updated to use a different plugin for deletion
-      updatedValues.forEach((cp) => {
-        if (prev.some((prevValue) => prevValue.input_field_name === cp.input_field_name)) {
-          setPluginsToDelete((prev) => [...prev, cp.input_field_name]);
-        }
-      });
 
       return updatedValues;
     });
@@ -284,10 +280,6 @@ export function EditCredential() {
       setAccumulatedPluginValues(updatedPluginValues);
     }
   }, [inputSources]);
-
-  const pluginsToDeletePayload = inputSources?.results
-    .filter((cp) => pluginsToDelete.includes(cp.input_field_name))
-    .map((cp) => cp.id?.toString() ?? '');
 
   const { results: itemsResponse, isLoading: isLoadingCredentialType } =
     useAwxGetAllPages<CredentialType>(awxAPI`/credential_types/`);
@@ -379,38 +371,46 @@ export function EditCredential() {
     });
 
     const modifiedCredential = { ...editedCredential, inputs: pluginInputs };
-    const credentialInputSourcePayload = accumulatedPluginValues.map((credentialInputSource) => ({
-      ...credentialInputSource,
-      target_credential: credential?.id,
-    }));
+    // Only links that changed are sent. A link that is saved already is not created again.
+    const savedLinks = inputSources?.results ?? [];
+    const linksToCreate = accumulatedPluginValues.filter(
+      (link) => !savedLinks.some((saved) => saved.input_field_name === link.input_field_name)
+    );
+    const linksToUpdate = accumulatedPluginValues.flatMap((link) => {
+      const saved = savedLinks.find((item) => item.input_field_name === link.input_field_name);
+      const isChanged =
+        saved &&
+        (saved.source_credential !== link.source_credential ||
+          !isDeepEqual(saved.metadata ?? {}, link.metadata ?? {}));
+      return saved && isChanged ? [{ id: saved.id, link }] : [];
+    });
+    const linksToDelete = savedLinks.filter(
+      (saved) =>
+        !accumulatedPluginValues.some((link) => link.input_field_name === saved.input_field_name)
+    );
 
-    if (pluginsToDeletePayload && pluginsToDeletePayload.length > 0) {
-      await Promise.all(
-        pluginsToDeletePayload.map(async (id) => {
-          await deleteRequest(awxAPI`/credential_input_sources/${id.toString()}/`);
+    await patch(awxAPI`/credentials/${id.toString()}/`, modifiedCredential);
+    await Promise.all(
+      linksToDelete.map((saved) =>
+        deleteRequest(awxAPI`/credential_input_sources/${(saved.id ?? '').toString()}/`)
+      )
+    );
+    await Promise.all(
+      linksToUpdate.map(({ id: linkId, link }) =>
+        patch(awxAPI`/credential_input_sources/${(linkId ?? '').toString()}/`, {
+          source_credential: link.source_credential,
+          metadata: link.metadata,
         })
-      ).then(async () => {
-        await patch(awxAPI`/credentials/${id.toString()}/`, modifiedCredential);
-        await Promise.all(
-          credentialInputSourcePayload.map(async (credentialInputSource) => {
-            await postRequest(
-              awxAPI`/credential_input_sources/`,
-              credentialInputSource as CredentialInputSource
-            );
-          })
-        );
-      });
-    } else {
-      await patch(awxAPI`/credentials/${id.toString()}/`, modifiedCredential);
-      await Promise.all(
-        credentialInputSourcePayload.map(async (credentialInputSource) => {
-          await postRequest(
-            awxAPI`/credential_input_sources/`,
-            credentialInputSource as CredentialInputSource
-          );
-        })
-      );
-    }
+      )
+    );
+    await Promise.all(
+      linksToCreate.map((link) =>
+        postRequest(awxAPI`/credential_input_sources/`, {
+          ...link,
+          target_credential: credential?.id,
+        } as CredentialInputSource)
+      )
+    );
     (cache as unknown as { clear: () => void }).clear?.();
     void navigate(-1);
   };
