@@ -46,7 +46,7 @@
   },
   "frontend/awx/resources/templates/WorkflowVisualizer/hooks/useSaveVisualizer.tsx": {
     "@typescript-eslint/no-base-to-string": {
-      "count": 2
+      "count": 1
     }
   },
   "frontend/hub/administration/tasks/TaskDetails.tsx": {
