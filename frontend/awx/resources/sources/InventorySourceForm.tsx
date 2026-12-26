@@ -25,6 +25,7 @@ import {
 } from '../../interfaces/InventorySource';
 import { ActionsResponse, OptionsResponse } from '../../interfaces/OptionsResponse';
 import { AwxRoute } from '../../main/AwxRoutes';
+import { normalizeInventoryFilePath } from './component/PageFormInventoryFileSelect';
 import { InventorySourceSubForm } from './InventorySourceSubForm';
 import { PageFormSelectExecutionEnvironment } from '../../administration/execution-environments/components/PageFormSelectExecutionEnvironment';
 
@@ -152,7 +153,7 @@ export function EditInventorySource() {
       credential: inventorySource?.credential ?? null,
       source_project: inventorySource?.summary_fields?.source_project,
       source_path: {
-        name: inventorySource?.source_path,
+        name: normalizeInventoryFilePath(inventorySource?.source_path),
       },
       scm_branch: inventorySource?.scm_branch ?? '',
       verbosity: inventorySource?.verbosity,

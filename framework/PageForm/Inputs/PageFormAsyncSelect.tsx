@@ -39,6 +39,12 @@ export interface PageFormAsyncSelectProps<
     defaultSelection?: SelectionType
   ) => void;
   limit: number;
+  /** Lets the user type a value. Turns the text into a value, or returns undefined to ignore it. */
+  createValue?: (text: string) => SelectionType | undefined;
+  /** The start of the line that offers the typed text, for example: Use "text". */
+  createText?: string;
+  /** Returns an error message for a value that is not allowed. */
+  validate?: (value: SelectionType) => string | undefined;
 }
 
 /** @deprecated Use PageFormAsyncSingleSelect or PageFormAsyncMultiSelect instead. */
@@ -107,6 +113,14 @@ export function PageFormAsyncSelect<
     [frameworkTranslations.unknownError, getValues, name, query, setValue]
   );
   const requiredRule = useRequiredValidationRule(props.label, props.isRequired);
+  const { validate } = props;
+  const validateRule = useMemo(
+    () =>
+      validate
+        ? (value: unknown) => (value ? validate(value as SelectionType) ?? true : true)
+        : undefined,
+    [validate]
+  );
 
   return (
     <Controller<TFieldValues, TFieldName>
@@ -138,6 +152,8 @@ export function PageFormAsyncSelect<
               validated={loadingError?.message || error?.message ? 'error' : undefined}
               isRequired={isRequired}
               limit={props.limit}
+              createValue={props.createValue}
+              createText={props.createText}
               openSelectDialog={openSelectDialog}
               loadingError={!!loadingError}
               labeledBy={`${name}-form-group`}
@@ -145,7 +161,7 @@ export function PageFormAsyncSelect<
           </PageFormGroup>
         );
       }}
-      rules={{ required: requiredRule }}
+      rules={{ required: requiredRule, validate: validateRule }}
     />
   );
 }
@@ -167,6 +183,8 @@ export interface AsyncSelectProps<SelectionType> {
   showRefreshButton?: boolean;
   isRequired?: boolean;
   limit: number;
+  createValue?: (text: string) => SelectionType | undefined;
+  createText?: string;
   loadingError?: boolean;
   openSelectDialog?: (
     onSelect: (value: SelectionType | null) => void,
@@ -205,6 +223,18 @@ export function AsyncSelect<SelectionType>(props: AsyncSelectProps<SelectionType
   const [useSelectDialog, setUseSelectDialog] = useState(false);
 
   const [frameworkTranslations] = useFrameworkTranslations();
+
+  const typedText = useRef('');
+  // A typed text that is not a part of any choice can only be a new value, so it is kept when the user
+  // leaves the field without confirming it.
+  const keepTypedText = () => {
+    const text = typedText.current.trim();
+    typedText.current = '';
+    if (!text || !props.createValue) return;
+    if (options?.some((o) => o.toString().toLowerCase().includes(text.toLowerCase()))) return;
+    const created = props.createValue(text);
+    if (created !== undefined) onSelect(created);
+  };
 
   const [loading, setLoading] = useState(false);
   const reload = useCallback(() => {
@@ -284,15 +314,30 @@ export function AsyncSelect<SelectionType>(props: AsyncSelectProps<SelectionType
           typeAheadAriaLabel={placeholder}
           data-cy="dropdown-menu"
           selections={value}
+          onTypeaheadInputChanged={(text) => {
+            typedText.current = text;
+          }}
           onSelect={(_, value) => {
+            typedText.current = '';
             if (typeof value === 'object' && 'option' in value && value.option) {
               onSelect(value.option as SelectionType);
               setOpen(false);
+            } else if (typeof value === 'string' && props.createValue) {
+              // The text the user typed.
+              const created = props.createValue(value);
+              if (created !== undefined) {
+                onSelect(created);
+                setOpen(false);
+              }
             }
           }}
           onClear={value && !props.isRequired ? () => onSelect(null) : undefined}
           isOpen={open}
-          onToggle={(_event, open) => {
+          onToggle={(event, open) => {
+            if (!open) {
+              if (event instanceof KeyboardEvent && event.key === 'Escape') typedText.current = '';
+              keepTypedText();
+            }
             if (loadingError) {
               reload();
               return;
@@ -323,6 +368,8 @@ export function AsyncSelect<SelectionType>(props: AsyncSelectProps<SelectionType
           validated={validated}
           isDisabled={options === null || loading || isReadOnly}
           onFilter={onFilter}
+          isCreatable={!!props.createValue}
+          createText={props.createText}
           hasInlineFilter={options !== null && options.length > 10}
           menuAppendTo="parent"
           maxHeight={'45vh'}
