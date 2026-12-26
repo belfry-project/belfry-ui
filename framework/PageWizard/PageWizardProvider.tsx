@@ -56,11 +56,6 @@ export function PageWizardProvider<T extends object>(props: {
 
   const onNext = useCallback(
     async (formData: object = {}) => {
-      const visibleStepsFlattened = getVisibleStepsFlattened(steps, {
-        ...wizardData,
-        ...formData,
-      });
-
       if (activeStep === null) {
         return Promise.resolve();
       }
@@ -68,6 +63,12 @@ export function PageWizardProvider<T extends object>(props: {
       if (!isPageWizardParentStep(activeStep) && activeStep.validate) {
         await activeStep.validate(formData, wizardData);
       }
+
+      // after validate, which can complete the data that decides about the steps
+      const visibleStepsFlattened = getVisibleStepsFlattened(steps, {
+        ...wizardData,
+        ...formData,
+      });
 
       const isLastStep =
         activeStep?.id === visibleStepsFlattened[visibleStepsFlattened.length - 1]?.id;

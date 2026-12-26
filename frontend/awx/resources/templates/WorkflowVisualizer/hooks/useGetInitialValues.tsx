@@ -3,13 +3,11 @@ import { awxAPI } from '../../../../common/api/awx-utils';
 import { stringIsUUID } from '../../../../common/util/strings';
 import { requestGet } from '../../../../../common/crud/Data';
 import { AwxItemsResponse } from '../../../../common/AwxItemsResponse';
-import { parseStringToTagArray } from '../../JobTemplateFormHelpers';
 import type { Credential } from '../../../../interfaces/Credential';
 import type { InstanceGroup } from '../../../../interfaces/InstanceGroup';
 import type { Label } from '../../../../interfaces/Label';
 import type { LaunchConfiguration } from '../../../../interfaces/LaunchConfiguration';
 import type { Survey } from '../../../../interfaces/Survey';
-import type { WorkflowNode } from '../../../../interfaces/WorkflowNode';
 import {
   AllResources,
   EdgeStatus,
@@ -20,12 +18,15 @@ import {
   WizardFormValues,
 } from '../types';
 import { getConvergenceType, getValueBasedOnJobType, shouldHideOtherStep } from '../wizard/helpers';
-import { jsonToYaml } from '../../../../../../framework/utils/codeEditorUtils';
+import { getTemplateKey } from '../wizard/templateValues';
 import { RESOURCE_TYPE } from '../constants';
+import { getInitialPrompt, getSavedAnswers } from './stepValues';
 
 interface WizardStepState {
   nodeTypeStep: Partial<WizardFormValues>;
   nodePromptsStep?: { prompt: Partial<PromptFormValues> };
+  /** The survey of the template, kept in the step to know which answers are still the default. */
+  surveySpec?: Survey;
 }
 
 export function useNodeTypeStepDefaults(): (node?: GraphNode) => CommonNodeValues {
@@ -97,7 +98,6 @@ export function useGetInitialValues(): (node: GraphNode) => Promise<WizardStepSt
           : [];
 
       const prompt = nodeData?.launch_data;
-      const defaults = nodeData?.resource;
       const original = {
         credentials: nodeCredentials,
         instance_groups: nodeInstanceGroups,
@@ -106,7 +106,7 @@ export function useGetInitialValues(): (node: GraphNode) => Promise<WizardStepSt
 
       let aggregateCredentials;
 
-      const UJT = defaults?.summary_fields?.unified_job_template;
+      const UJT = nodeData?.resource?.summary_fields?.unified_job_template;
       if (UJT?.id && UJT?.unified_job_type === RESOURCE_TYPE.job) {
         const templateCredentials = await getTemplateCredentialData(UJT.id.toString());
 
@@ -117,41 +117,33 @@ export function useGetInitialValues(): (node: GraphNode) => Promise<WizardStepSt
         );
       }
 
-      let extraVarsWithoutSurvey = { ...(defaults?.extra_data || {}) };
-      let surveyValues = nodeData?.resource?.extra_data;
-
-      if (launch?.ask_variables_on_launch && launch.survey_enabled) {
-        const surveySpec = await getSurveySpec(
-          nodeData?.resource?.summary_fields?.unified_job_template
-        );
-        if (surveySpec?.spec) {
-          const { extraVars, surveyData } = extractSurveyDataFromExtraVars(
-            extraVarsWithoutSurvey,
-            surveySpec
-          );
-          extraVarsWithoutSurvey = extraVars;
-          surveyValues = surveyData;
-        }
-      }
+      // What the API holds for the step. A new step holds nothing of its own.
+      const saved = isNewNode ? undefined : nodeData?.saved?.node ?? nodeData?.resource;
+      const surveySpec = launch?.survey_enabled
+        ? await getSurveySpec(nodeData?.resource?.summary_fields?.unified_job_template)
+        : undefined;
+      const initial = getInitialPrompt(saved, launch?.defaults, launch, surveySpec);
+      const surveyValues = surveySpec?.spec
+        ? getSavedAnswers(saved, launch, surveySpec)
+        : saved?.extra_data;
 
       const nodePromptsValues = {
         credentials: aggregateCredentials ?? (nodeCredentials || []),
-        diff_mode: prompt?.diff_mode ?? (defaults?.diff_mode || false),
-        execution_environment:
-          prompt?.execution_environment ?? (defaults?.execution_environment || null),
-        extra_vars: prompt?.extra_vars ?? jsonToYaml(JSON.stringify(extraVarsWithoutSurvey)),
-        forks: prompt?.forks ?? (defaults?.forks || 0),
+        diff_mode: prompt?.diff_mode ?? initial.diff_mode,
+        execution_environment: prompt?.execution_environment ?? initial.execution_environment,
+        extra_vars: prompt?.extra_vars ?? initial.extra_vars,
+        forks: prompt?.forks ?? initial.forks,
         instance_groups: prompt?.instance_groups ?? (nodeInstanceGroups || []),
-        inventory: prompt?.inventory ?? (nodeData?.resource?.summary_fields?.inventory || null),
-        job_slice_count: prompt?.job_slice_count ?? (defaults?.job_slice_count || 0),
-        job_tags: prompt?.job_tags ?? parseStringToTagArray(defaults?.job_tags || ''),
-        job_type: prompt?.job_type ?? (defaults?.job_type || 'run'),
+        inventory: prompt?.inventory ?? initial.inventory,
+        job_slice_count: prompt?.job_slice_count ?? initial.job_slice_count,
+        job_tags: prompt?.job_tags ?? initial.job_tags,
+        job_type: prompt?.job_type ?? initial.job_type,
         labels: prompt?.labels ?? (nodeLabels || []),
-        limit: prompt?.limit ?? (defaults?.limit || ''),
-        scm_branch: prompt?.scm_branch ?? (defaults?.scm_branch || ''),
-        skip_tags: prompt?.skip_tags ?? parseStringToTagArray(defaults?.skip_tags || ''),
-        timeout: prompt?.timeout ?? (defaults?.timeout || 0),
-        verbosity: prompt?.verbosity ?? (defaults?.verbosity || 0),
+        limit: prompt?.limit ?? initial.limit,
+        scm_branch: prompt?.scm_branch ?? initial.scm_branch,
+        skip_tags: prompt?.skip_tags ?? initial.skip_tags,
+        timeout: prompt?.timeout ?? initial.timeout,
+        verbosity: prompt?.verbosity ?? initial.verbosity,
         launch_config: launch,
         original,
       };
@@ -161,29 +153,16 @@ export function useGetInitialValues(): (node: GraphNode) => Promise<WizardStepSt
           ...nodeTypeStep,
           // known from the start, so a quick "Next" does not skip the prompts or lose their values
           launch_config: launch && (!hidePromptStep || launch.survey_enabled) ? launch : null,
+          launch_template: getTemplateKey(nodeTypeStep.resource),
           ...(hidePromptStep ? {} : { prompt: nodePromptsValues }),
         },
         ...(hidePromptStep ? {} : { nodePromptsStep: { prompt: nodePromptsValues } }),
         ...(hideSurveyStep ? {} : { survey: { survey: nodeData?.survey_data ?? surveyValues } }),
+        surveySpec,
       };
     },
     [nodeTypeStepDefaults]
   );
-}
-
-function extractSurveyDataFromExtraVars(extraData: WorkflowNode['extra_data'], survey: Survey) {
-  const extraVars: WorkflowNode['extra_data'] = { ...extraData };
-  const surveyData: { [key: string]: string | number | undefined } = {};
-
-  survey.spec.forEach((question) => {
-    const { variable } = question;
-    if (variable in extraData) {
-      surveyData[variable] = extraData[variable];
-      delete extraVars[variable];
-    }
-  });
-
-  return { extraVars, surveyData };
 }
 
 async function getSurveySpec(template?: NodeResource) {
@@ -270,30 +249,16 @@ type AggregateCredential =
   | Credential;
 function getAggregateCredentials(
   nodeCredentials: AggregateCredential[] = [],
-  promptCredentials: AggregateCredential[] = [],
+  promptCredentials?: AggregateCredential[],
   templateCredentials: AggregateCredential[] = []
 ) {
-  // Step 1: Get the aggregate credentials from the template and node
-  const aggregateCredentialsMap: Record<number, AggregateCredential> = {};
-  templateCredentials.forEach((templateCredential) => {
-    aggregateCredentialsMap[templateCredential.credential_type] = templateCredential;
-  });
-
-  // Step 2: Override template credential with node credential if their types match
-  nodeCredentials.forEach((nodeCredential) => {
-    const key = nodeCredential.credential_type;
-    if (aggregateCredentialsMap[key]?.id !== nodeCredential.id) {
-      aggregateCredentialsMap[key] = nodeCredential;
-    }
-  });
-
-  // Step 3: Override aggregate credential with prompt credential if their types match
-  promptCredentials.forEach((promptCredential) => {
-    const key = promptCredential.credential_type;
-    if (aggregateCredentialsMap[key]?.id !== promptCredential.id) {
-      aggregateCredentialsMap[key] = promptCredential;
-    }
-  });
-
-  return Object.values(aggregateCredentialsMap);
+  // The credentials of the step, or the ones the user chose when the step was edited before.
+  // Several of one type are possible, for example vault credentials.
+  const own = promptCredentials ?? nodeCredentials;
+  // A credential of the template is replaced by a credential of the same type.
+  const kept = templateCredentials.filter(
+    (templateCredential) =>
+      !own.some((credential) => credential.credential_type === templateCredential.credential_type)
+  );
+  return [...kept, ...own];
 }

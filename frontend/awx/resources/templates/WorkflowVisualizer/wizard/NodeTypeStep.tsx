@@ -13,14 +13,12 @@ import { PageFormSelect, PageFormTextInput, PageWizardStep } from '../../../../.
 import { PageFormGroup } from '../../../../../../framework/PageForm/Inputs/PageFormGroup';
 import { PageFormWatch } from '../../../../../../framework/PageForm/Utils/PageFormWatch';
 import { usePageWizard } from '../../../../../../framework/PageWizard/PageWizardProvider';
-import { requestGet } from '../../../../../common/crud/Data';
 import { useGet } from '../../../../../common/crud/useGet';
 import { PageFormManagementJobsSelect } from '../../../../administration/management-jobs/components/PageFormManagementJobsSelect';
 import { AwxItemsResponse } from '../../../../common/AwxItemsResponse';
 import { awxAPI } from '../../../../common/api/awx-utils';
 import { useAwxConfig } from '../../../../common/useAwxConfig';
 import { useGetDocsUrl } from '../../../../common/util/useGetDocsUrl';
-import type { LaunchConfiguration } from '../../../../interfaces/LaunchConfiguration';
 import type { SystemJobTemplate } from '../../../../interfaces/SystemJobTemplate';
 import { PageFormInventorySourceSelect } from '../../../inventories/components/PageFormInventorySourceSelect';
 import { PageFormProjectSelect } from '../../../projects/components/PageFormProjectSelect';
@@ -29,6 +27,7 @@ import { PageFormJobTemplateSelect } from '../../components/PageFormJobTemplateS
 import { RESOURCE_TYPE } from '../constants';
 import type { AllResources, PromptFormValues, UnifiedJobType, WizardFormValues } from '../types';
 import { shouldHideOtherStep } from './helpers';
+import { getLaunchConfig, getTemplateKey } from './templateValues';
 
 export function NodeTypeStep(props: { hasSourceNode?: boolean }) {
   const { reset, getValues, setValue, formState, getFieldState, register, control } =
@@ -99,6 +98,7 @@ export function NodeTypeStep(props: { hasSourceNode?: boolean }) {
   }, [nodeType, setValue]);
 
   useEffect(() => {
+    let isOutdated = false;
     const setLaunchToWizardData = async () => {
       let launchConfigValue = {} as PromptFormValues;
       let template = getValues('resource');
@@ -115,19 +115,10 @@ export function NodeTypeStep(props: { hasSourceNode?: boolean }) {
         templateType = template.unified_job_type;
       }
 
-      let launchConfigResults = {} as LaunchConfiguration;
-      if (templateType === RESOURCE_TYPE.job || templateType === 'job_template') {
-        launchConfigResults = await requestGet<LaunchConfiguration>(
-          awxAPI`/job_templates/${template.id.toString()}/launch/`
-        );
-      } else if (
-        templateType === RESOURCE_TYPE.workflow_job ||
-        templateType === 'workflow_job_template'
-      ) {
-        launchConfigResults = await requestGet<LaunchConfiguration>(
-          awxAPI`/workflow_job_templates/${template.id.toString()}/launch/`
-        );
-      }
+      const launchConfigResults = await getLaunchConfig(template);
+      // the user chose another template, or left the step, before the answer came
+      if (isOutdated) return;
+      setValue('launch_template', getTemplateKey(template));
       const { job_tags, skip_tags, inventory, ...defaults } = launchConfigResults?.defaults || {};
 
       launchConfigValue = {
@@ -170,6 +161,9 @@ export function NodeTypeStep(props: { hasSourceNode?: boolean }) {
     if (nodeType === RESOURCE_TYPE.job || nodeType === RESOURCE_TYPE.workflow_job) {
       void setLaunchToWizardData();
     }
+    return () => {
+      isOutdated = true;
+    };
   }, [
     allSteps,
     defaultValues,

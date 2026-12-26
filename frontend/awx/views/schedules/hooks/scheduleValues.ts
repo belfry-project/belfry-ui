@@ -26,7 +26,7 @@ export interface ScheduleOriginal {
   rrule: string;
 }
 
-function isSet(value: unknown) {
+export function isSet(value: unknown) {
   return value !== null && value !== undefined && value !== '';
 }
 
@@ -99,8 +99,9 @@ export function getInitialPrompt(original: ScheduleOriginal): Partial<PromptForm
       ...templateLabels,
       ...original.labels.filter((label) => !templateLabels.some((item) => item.id === label.id)),
     ],
-    limit: isSet(schedule.limit) ? (schedule.limit as string) : defaults.limit,
-    scm_branch: isSet(schedule.scm_branch) ? (schedule.scm_branch as string) : defaults.scm_branch,
+    // a saved empty text is a value: the job then runs without the limit of the template
+    limit: (schedule.limit as string | null) ?? defaults.limit,
+    scm_branch: (schedule.scm_branch as string | null) ?? defaults.scm_branch,
     diff_mode: isSet(schedule.diff_mode) ? (schedule.diff_mode as boolean) : defaults.diff_mode,
     verbosity: (isSet(schedule.verbosity)
       ? Number(schedule.verbosity)
@@ -110,19 +111,15 @@ export function getInitialPrompt(original: ScheduleOriginal): Partial<PromptForm
     job_slice_count: isSet(schedule.job_slice_count)
       ? (schedule.job_slice_count as number)
       : defaults.job_slice_count,
-    job_tags: parseStringToTagArray(
-      isSet(schedule.job_tags) ? (schedule.job_tags as string) : defaults.job_tags
-    ),
-    skip_tags: parseStringToTagArray(
-      isSet(schedule.skip_tags) ? (schedule.skip_tags as string) : defaults.skip_tags
-    ),
+    job_tags: parseStringToTagArray((schedule.job_tags as string | null) ?? defaults.job_tags),
+    skip_tags: parseStringToTagArray((schedule.skip_tags as string | null) ?? defaults.skip_tags),
   };
 }
 
-type ScalarPrompt = Record<string, string | number | boolean | null | undefined>;
+export type ScalarPrompt = Record<string, string | number | boolean | null | undefined>;
 
 /** The prompt fields that are saved in the schedule itself, only the ones the template asks for. */
-function getScalarPrompt(
+export function getScalarPrompt(
   prompt: Partial<PromptFormValues> | undefined,
   launchConfig: LaunchConfiguration | null | undefined
 ) {
@@ -151,9 +148,11 @@ export function getNewPromptFields(
   launchConfig: LaunchConfiguration | null | undefined
 ) {
   const values = getScalarPrompt(prompt, launchConfig);
-  // empty tags are not sent, as before
-  if (!values.job_tags) delete values.job_tags;
-  if (!values.skip_tags) delete values.skip_tags;
+  // An empty text is only sent when it takes the place of a value of the template. Without it the
+  // schedule follows the template.
+  (['limit', 'scm_branch', 'job_tags', 'skip_tags'] as const).forEach((key) => {
+    if (!values[key] && !launchConfig?.defaults?.[key]) delete values[key];
+  });
   return values;
 }
 
@@ -163,7 +162,16 @@ export function getChangedPromptFields(
   prompt: Partial<PromptFormValues> | undefined,
   launchConfig: LaunchConfiguration | null | undefined
 ) {
-  const before = getScalarPrompt(getInitialPrompt(original), launchConfig);
+  return getChangedFromInitial(getInitialPrompt(original), prompt, launchConfig);
+}
+
+/** The prompt fields that differ from the values the form started with. */
+export function getChangedFromInitial(
+  initial: Partial<PromptFormValues>,
+  prompt: Partial<PromptFormValues> | undefined,
+  launchConfig: LaunchConfiguration | null | undefined
+) {
+  const before = getScalarPrompt(initial, launchConfig);
   const after = getScalarPrompt(prompt, launchConfig);
   const changed: ScalarPrompt = {};
   Object.keys(after).forEach((key) => {
@@ -201,9 +209,18 @@ export function getNewExtraData(
  * answer is not saved when it is still the default: the schedule keeps following the template.
  */
 function getAnswersOfUser(original: ScheduleOriginal, survey: object | undefined) {
+  return getSurveyAnswersOfUser(original.survey?.spec, original.schedule.extra_data, survey);
+}
+
+/** The survey answers without the ones that are still the default and that were not saved before. */
+export function getSurveyAnswersOfUser(
+  spec: Survey['spec'] | undefined,
+  savedExtraData: object | undefined,
+  survey: object | undefined
+) {
   const answers: { [key: string]: unknown } = { ...survey };
-  (original.survey?.spec ?? []).forEach(({ variable, type, default: value }) => {
-    if (variable in (original.schedule.extra_data ?? {}) || !(variable in answers)) return;
+  (spec ?? []).forEach(({ variable, type, default: value }) => {
+    if (variable in (savedExtraData ?? {}) || !(variable in answers)) return;
     const shown = type === 'multiselect' ? String(value ?? '').split('\n') : String(value ?? '');
     const answer = answers[variable] as string | number | string[] | null | undefined;
     const given = Array.isArray(answer) ? answer.map(String) : String(answer ?? '');

@@ -17,6 +17,12 @@ import { Label } from '../../../../interfaces/Label';
 import { Organization } from '../../../../interfaces/Organization';
 import { WorkflowNode } from '../../../../interfaces/WorkflowNode';
 import { RESOURCE_TYPE, START_NODE_ID } from '../constants';
+import {
+  getClearedFields,
+  getExtraDataToSave,
+  getFieldsToSave,
+  getInitialPrompt,
+} from './stepValues';
 import { ControllerState, EdgeStatus, GraphNode, GraphNodeData } from '../types';
 
 interface WorkflowApprovalNode {
@@ -44,12 +50,16 @@ interface CreateWorkflowNodePayload {
   identifier?: string;
 }
 type CreatePayloadProperty = keyof CreateWorkflowNodePayload;
+/** An edited step can be sent null for a value that must follow its template again. */
+type UpdateWorkflowNodePayload = {
+  [K in keyof CreateWorkflowNodePayload]?: CreateWorkflowNodePayload[K] | null;
+};
 
 export function useSaveVisualizer(templateId: string) {
   const controller = useVisualizationController();
   const abortController = useAbortController();
   const deleteRequest = useDeleteRequest();
-  const patchWorkflowNode = usePatchRequest<Partial<CreateWorkflowNodePayload>, WorkflowNode>();
+  const patchWorkflowNode = usePatchRequest<UpdateWorkflowNodePayload, WorkflowNode>();
   const patchWorkflowNodeApproval = usePatchRequest<WorkflowApprovalNode, WorkflowApprovalNode>();
   const postAssociateNode = usePostRequest<{ id: number }>();
   const postDisassociate = usePostRequest<{ id: number; disassociate: boolean }>();
@@ -92,12 +102,14 @@ export function useSaveVisualizer(templateId: string) {
       });
     }
 
-    function setCreatedNodeId(node: GraphNode, newId: string) {
+    function setCreatedNodeId(node: GraphNode, newId: string, answer?: WorkflowNode) {
       const nodeData = node.getData() as GraphNodeData;
       action(() => {
         node.setId(newId.toString());
         node.setData({
           ...nodeData,
+          // what the API holds now, for the next edit of the step
+          ...(answer ? { saved: { node: answer } } : {}),
           resource: {
             ...nodeData.resource,
             always_nodes: [],
@@ -218,9 +230,9 @@ export function useSaveVisualizer(templateId: string) {
             }
           }
 
-          if (typeof value === 'undefined' || value === null || value === '') {
-            return;
-          }
+          if (typeof value === 'undefined' || value === null) return;
+          // An empty text is only sent when it takes the place of a value of the template.
+          if (value === '' && !(isPrompt && getTemplateText(launch_data, key))) return;
 
           createNodePayload[key] = value;
         };
@@ -274,7 +286,7 @@ export function useSaveVisualizer(templateId: string) {
         await processLabels(newNodeId, launch_data);
         await processInstanceGroups(newNodeId, launch_data);
         await processCredentials(newNodeId, launch_data);
-        setCreatedNodeId(node, newNodeId.toString());
+        setCreatedNodeId(node, newNodeId.toString(), newNode);
       });
       await collectFailures(newNodes, promises);
     }
@@ -283,7 +295,7 @@ export function useSaveVisualizer(templateId: string) {
       await collectFailures(
         editedNodes,
         editedNodes.map(async (node) => {
-          const updatedNodePayload: Partial<CreateWorkflowNodePayload> = {};
+          const updatedNodePayload: UpdateWorkflowNodePayload = {};
           const nodeData = node.getData() as GraphNodeData;
           const nodeId = node.getId();
           const { launch_data, survey_data, resource } = nodeData;
@@ -291,88 +303,70 @@ export function useSaveVisualizer(templateId: string) {
 
           if (!unified_job_template) return;
 
-          const setValue = <K extends CreatePayloadProperty>(
-            key: K,
-            value: CreateWorkflowNodePayload[K],
-            isPrompt: boolean = false
-          ) => {
-            if (isPrompt) {
-              const prompts = launch_data?.original?.launch_config;
-              const promptMapper = {
-                diff_mode: prompts?.ask_diff_mode_on_launch,
-                extra_data: prompts?.ask_variables_on_launch,
-                execution_environment: prompts?.ask_execution_environment_on_launch,
-                forks: prompts?.ask_forks_on_launch,
-                inventory: prompts?.ask_inventory_on_launch,
-                job_slice_count: prompts?.ask_job_slice_count_on_launch,
-                job_type: prompts?.ask_job_type_on_launch,
-                limit: prompts?.ask_limit_on_launch,
-                scm_branch: prompts?.ask_scm_branch_on_launch,
-                skip_tags: prompts?.ask_skip_tags_on_launch,
-                job_tags: prompts?.ask_tags_on_launch,
-                timeout: prompts?.ask_timeout_on_launch,
-                verbosity: prompts?.ask_verbosity_on_launch,
-              } as Record<K, boolean | undefined>;
+          // The step follows its template for every value the user did not set. Only what differs
+          // from what the API holds is sent.
+          const saved = nodeData.saved?.node ?? resource;
+          const surveySpec = nodeData.saved?.survey_spec;
+          const launch = nodeData.launch_config ?? launch_data?.original?.launch_config;
+          const savedTemplateId =
+            saved.summary_fields?.unified_job_template?.id ?? saved.unified_job_template;
+          const templateChanged =
+            savedTemplateId !== undefined && savedTemplateId !== unified_job_template.id;
 
-              if (!promptMapper[key]) {
-                return;
-              }
-            }
-
-            if (typeof value === 'undefined' || value === null || value === '') {
-              return;
-            }
-
-            updatedNodePayload[key] = value;
-          };
-
-          setValue('all_parents_must_converge', resource.all_parents_must_converge);
-          setValue('identifier', resource.identifier);
-          setValue('unified_job_template', unified_job_template.id);
-
-          // Prompt values
-          setValue('diff_mode', launch_data?.diff_mode, true);
-          setValue('execution_environment', launch_data?.execution_environment, true);
-          setValue('forks', launch_data?.forks, true);
-          setValue('inventory', launch_data?.inventory?.id, true);
-          setValue('job_slice_count', launch_data?.job_slice_count, true);
-          setValue('job_type', launch_data?.job_type, true);
-          setValue('limit', launch_data?.limit, true);
-          setValue('scm_branch', launch_data?.scm_branch, true);
-          // Tags the user removed are saved as empty, so they are set here and not with setValue.
-          const askedTags = launch_data?.original?.launch_config;
-          if (askedTags?.ask_tags_on_launch && launch_data?.job_tags) {
-            updatedNodePayload.job_tags = tagsToString(launch_data.job_tags);
+          if (resource.all_parents_must_converge !== undefined) {
+            updatedNodePayload.all_parents_must_converge = resource.all_parents_must_converge;
           }
-          if (askedTags?.ask_skip_tags_on_launch && launch_data?.skip_tags) {
-            updatedNodePayload.skip_tags = tagsToString(launch_data.skip_tags);
-          }
-          setValue('timeout', launch_data?.timeout, true);
-          setValue('verbosity', launch_data?.verbosity, true);
+          if (resource.identifier) updatedNodePayload.identifier = resource.identifier;
+          updatedNodePayload.unified_job_template = unified_job_template.id;
 
-          if (
+          if (!launch && templateChanged) {
+            Object.assign(updatedNodePayload, getClearedFields(saved));
+          }
+          if (launch) {
+            const initial = getInitialPrompt(saved, launch.defaults, launch, surveySpec);
+            Object.assign(
+              updatedNodePayload,
+              getFieldsToSave({ saved, initial, prompt: launch_data, launch, templateChanged })
+            );
+            if (
+              unified_job_template.unified_job_type === RESOURCE_TYPE.system_job &&
+              resource.extra_data?.days
+            ) {
+              updatedNodePayload.extra_data = { days: resource.extra_data.days };
+            } else {
+              const extraData = getExtraDataToSave({
+                saved,
+                initial,
+                prompt: launch_data,
+                survey: survey_data,
+                surveySpec,
+                launch,
+                templateChanged,
+              });
+              if (extraData !== undefined) updatedNodePayload.extra_data = extraData;
+            }
+          } else if (
             unified_job_template.unified_job_type === RESOURCE_TYPE.system_job &&
             resource.extra_data?.days
           ) {
-            setValue('extra_data', { days: resource.extra_data.days });
-          } else if (launch_data?.extra_vars) {
-            setValue('extra_data', parseVariableField(launch_data?.extra_vars), true);
-          }
-          if (survey_data) {
-            setValue('extra_data', {
-              ...parseVariableField(launch_data?.extra_vars ?? '---'),
-              ...survey_data,
-            });
+            updatedNodePayload.extra_data = { days: resource.extra_data.days };
           }
 
           await processLabels(nodeId, launch_data);
           await processInstanceGroups(nodeId, launch_data);
           await processCredentials(nodeId, launch_data);
-          await patchWorkflowNode(
+          const answer = await patchWorkflowNode(
             awxAPI`/workflow_job_template_nodes/${nodeId}/`,
             updatedNodePayload,
             abortController.signal
           );
+          // The next edit is compared with what the API holds now.
+          if (answer?.id) {
+            const latest = node.getData() as GraphNodeData;
+            action(() =>
+              node.setData({ ...latest, saved: { node: answer, survey_spec: surveySpec } })
+            )();
+          }
         })
       );
     }
@@ -646,6 +640,14 @@ function getErrorReason(error: unknown) {
   const messages = [...genericErrors, ...fieldErrors].map((err) => err.message).filter(Boolean);
   if (messages.length > 0) return messages.join(' ');
   return error instanceof Error ? error.message : String(error);
+}
+
+/** The text the template has for a field that the user can empty. */
+function getTemplateText(launchData: GraphNodeData['launch_data'], key: string) {
+  const defaults = launchData?.original?.launch_config?.defaults;
+  if (key === 'limit' || key === 'scm_branch' || key === 'job_tags' || key === 'skip_tags') {
+    return defaults?.[key];
+  }
 }
 
 /** The tags of a prompt as the text the API takes: names separated by commas. */

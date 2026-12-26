@@ -11,6 +11,7 @@ import { NodeReviewStep } from './NodeReviewStep';
 import { NodeTypeStep } from './NodeTypeStep';
 import { SurveyStep } from '../../../../common/SurveyStep';
 import { getValueBasedOnJobType, hasDaysToKeep, shouldHideOtherStep } from './helpers';
+import { loadChosenTemplate } from './templateValues';
 import { greyBadgeLabel } from '../../../../views/jobs/WorkflowOutput/WorkflowOutput';
 
 interface NewGraphNode extends NodeModel {
@@ -55,7 +56,7 @@ export function NodeAddWizard() {
       id: 'nodeTypeStep',
       label: t('Node details'),
       inputs: <NodeTypeStep hasSourceNode={Boolean(state.sourceNode)} />,
-      validate: (wizardData: Partial<WizardFormValues>) => {
+      validate: async (wizardData: Partial<WizardFormValues>) => {
         const { resource } = wizardData;
         if (resource?.type === 'job_template') {
           if (
@@ -81,6 +82,7 @@ export function NodeAddWizard() {
             }
           }
         }
+        await loadChosenTemplate(wizardData);
       },
     },
     {

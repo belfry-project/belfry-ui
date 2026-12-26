@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { PageWizard, PageWizardStep, usePageAlertToaster } from '../../../../../../framework';
 import { RequestError } from '../../../../../common/crud/RequestError';
 import { awxErrorAdapter } from '../../../../common/adapters/awxErrorAdapter';
-import type { WorkflowNode } from '../../../../interfaces/WorkflowNode';
+import type { Survey } from '../../../../interfaces/Survey';
 import { RESOURCE_TYPE } from '../constants';
 import { useCloseSidebar, useGetInitialValues } from '../hooks';
 import type { GraphNode, GraphNodeData, PromptFormValues, WizardFormValues } from '../types';
@@ -19,6 +19,7 @@ import {
   replaceIdentifier,
   shouldHideOtherStep,
 } from './helpers';
+import { loadChosenTemplate } from './templateValues';
 
 type StepContent = Partial<WizardFormValues> | { prompt: Partial<PromptFormValues> };
 type StepName = 'nodeTypeStep' | 'nodePromptsStep';
@@ -65,7 +66,7 @@ export function NodeEditWizard({ node }: { node: GraphNode }) {
       id: 'nodeTypeStep',
       label: t('Node details'),
       inputs: <NodeTypeStep />,
-      validate: (wizardData: Partial<WizardFormValues>) => {
+      validate: async (wizardData: Partial<WizardFormValues>) => {
         const { resource } = wizardData;
         if (resource?.type === 'job_template') {
           if (
@@ -91,6 +92,10 @@ export function NodeEditWizard({ node }: { node: GraphNode }) {
             }
           }
         }
+        await loadChosenTemplate(
+          wizardData,
+          initialValues.nodeTypeStep as Partial<WizardFormValues>
+        );
       },
     },
     {
@@ -134,7 +139,9 @@ export function NodeEditWizard({ node }: { node: GraphNode }) {
   ];
 
   const handleSubmit = async (formValues: WizardFormValues) => {
-    const nodeData = node.getData() as { resource: WorkflowNode };
+    const nodeData = node.getData() as GraphNodeData;
+    const isNewStep = node.getId().includes('unsavedNode');
+    const surveySpec = (initialValues as { surveySpec?: Survey }).surveySpec;
     const nodeOriginalResources = initialValues?.nodePromptsStep?.prompt?.original;
 
     const {
@@ -198,6 +205,11 @@ export function NodeEditWizard({ node }: { node: GraphNode }) {
       },
       launch_data: promptValues,
       survey_data: survey,
+      // Kept from the first edit on: later edits are compared with what the API holds.
+      saved:
+        nodeData.saved ??
+        (isNewStep ? undefined : { node: nodeData.resource, survey_spec: surveySpec }),
+      launch_config,
     };
 
     if (node_type !== RESOURCE_TYPE.workflow_approval) {
