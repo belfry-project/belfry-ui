@@ -32,6 +32,7 @@ import { ENTRA_ID_TYPE } from './loginMethodTypes';
 import {
   ATTRIBUTE_OPERATORS,
   MapFormValues,
+  TriggerKind,
   getDefaultMapValues,
   splitLines,
   toMapPayload,
@@ -76,7 +77,7 @@ function LoginMethodMapFormPage(props: { mode: 'create' | 'edit' }) {
     setFieldError
   ) => {
     if (
-      values.trigger_kind === 'groups' &&
+      (values.trigger_kind === 'groups' || values.trigger_kind === 'both') &&
       !splitLines(values.has_or).length &&
       !splitLines(values.has_and).length &&
       !splitLines(values.has_not).length
@@ -115,14 +116,14 @@ function LoginMethodMapFormPage(props: { mode: 'create' | 'edit' }) {
         defaultValue={defaultValue}
         errorAdapter={loginMethodErrorAdapter}
       >
-        <MapInputs authenticator={authenticator} />
+        <MapInputs authenticator={authenticator} savedKind={defaultValue.trigger_kind} />
       </PageForm>
     </PageLayout>
   );
 }
 
-function MapInputs(props: { authenticator: Authenticator }) {
-  const { authenticator } = props;
+function MapInputs(props: { authenticator: Authenticator; savedKind: TriggerKind }) {
+  const { authenticator, savedKind } = props;
   const { t } = useTranslation();
   const groupsClaim = (authenticator.configuration?.GROUPS_CLAIM as string | undefined) || 'groups';
   const isEntra = authenticator.type === ENTRA_ID_TYPE;
@@ -233,19 +234,44 @@ function MapInputs(props: { authenticator: Authenticator }) {
           { value: 'attributes', label: t('have certain attributes (claims)') },
           { value: 'always', label: t('log in (everyone)') },
           { value: 'never', label: t('never (turned off)') },
+          // only for a saved mapping that has these: the form keeps them, it does not offer to make new ones
+          ...(savedKind === 'both'
+            ? [{ value: 'both', label: t('are in groups and have certain attributes (as saved)') }]
+            : []),
+          ...(savedKind === 'custom'
+            ? [{ value: 'custom', label: t('as saved (shown below, not editable here)') }]
+            : []),
         ]}
       />
       <PageFormWatch<MapFormValues, 'trigger_kind'> watch="trigger_kind">
         {(kind) => (
           <>
-            {kind === 'groups' && (
+            {(kind === 'groups' || kind === 'both') && (
               <PageFormSection singleColumn>
                 <GroupTriggers groupsClaim={groupsClaim} isEntra={isEntra} />
               </PageFormSection>
             )}
-            {kind === 'attributes' && (
+            {(kind === 'attributes' || kind === 'both') && (
               <PageFormSection singleColumn>
                 <AttributeTriggers />
+              </PageFormSection>
+            )}
+            {kind === 'custom' && (
+              <PageFormSection singleColumn>
+                <Alert
+                  isInline
+                  variant="info"
+                  title={t('These triggers can not be changed in this form')}
+                >
+                  {t(
+                    'They were saved in a way this form can not show. They are kept as they are when you save. Choose another kind above to replace them.'
+                  )}
+                </Alert>
+                <PageFormTextArea<MapFormValues>
+                  name="custom_triggers"
+                  label={t('Triggers')}
+                  isReadOnly
+                />
               </PageFormSection>
             )}
             {kind === 'always' && (
@@ -279,9 +305,12 @@ function GroupTriggers(props: { groupsClaim: string; isEntra: boolean }) {
   return (
     <>
       <p style={{ marginBottom: 8 }}>
-        {t('The groups come from the claim "{{claim}}" of this login method. One group per line.', {
-          claim: props.groupsClaim,
-        })}
+        {t(
+          'The groups come from the claim "{{claim}}" of this login method. One group per line; a comma is part of the name.',
+          {
+            claim: props.groupsClaim,
+          }
+        )}
       </p>
       {props.isEntra && (
         <Alert
@@ -318,7 +347,7 @@ function GroupTriggers(props: { groupsClaim: string; isEntra: boolean }) {
 
 function AttributeTriggers() {
   const { t } = useTranslation();
-  const { control } = useFormContext<MapFormValues>();
+  const { control, getValues } = useFormContext<MapFormValues>();
   const { fields, append, remove } = useFieldArray({ control, name: 'attributes' });
   return (
     <>
@@ -341,7 +370,7 @@ function AttributeTriggers() {
         <div
           key={field.id}
           data-cy={`attribute-row-${index}`}
-          style={{ display: 'flex', gap: 8, alignItems: 'flex-end', marginTop: 12 }}
+          style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginTop: 12 }}
         >
           <div style={{ flex: 1 }}>
             <PageFormTextInput<MapFormValues>
@@ -370,10 +399,16 @@ function AttributeTriggers() {
             />
           </div>
           <div style={{ flex: 1 }}>
-            <PageFormTextInput<MapFormValues>
+            {/* A text area, so that "is one of" can hold a value on each line; it is as high as its text */}
+            <PageFormTextArea<MapFormValues>
               name={`attributes.${index}.value`}
               label={t('Value')}
               isRequired
+              validate={(value: string) =>
+                getValues(`attributes.${index}.operator`) === 'in' || splitLines(value).length <= 1
+                  ? undefined
+                  : t('Enter one value, or choose "is one of" for a list.')
+              }
             />
           </div>
           <Button
@@ -381,6 +416,8 @@ function AttributeTriggers() {
             aria-label={t('Remove attribute {{number}}', { number: index + 1 })}
             onClick={() => remove(index)}
             isDisabled={fields.length === 1}
+            // next to the fields, below the height of their labels
+            style={{ marginTop: 28 }}
           >
             <MinusCircleIcon />
           </Button>
