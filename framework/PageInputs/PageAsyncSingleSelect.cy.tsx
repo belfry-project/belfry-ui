@@ -87,4 +87,32 @@ describe('PageAsyncSingleSelect', () => {
     cy.mount(<PageAsyncSingleSelectTest queryOptions={asyncSelectTestQuery} defaultValue={11} />);
     cy.singleSelectShouldHaveSelectedOption('#test', 'Option 11');
   });
+
+  describe('a list with one option', () => {
+    const oneOption = () =>
+      Promise.resolve({ options: [asyncSelectTestOptions[0]], remaining: 0, next: 0 });
+    const open = () => {
+      cy.get('#test').click();
+      cy.contains('Description 1').should('be.visible');
+      cy.get('#test').click();
+    };
+
+    it('fills in a required field that is empty', () => {
+      cy.mount(<PageAsyncSingleSelectTest queryOptions={oneOption} isRequired />);
+      cy.get('#test').click();
+      cy.get('#test').should('contain.text', 'Option 1');
+    });
+
+    it('leaves an optional field empty when the user only opens the list', () => {
+      cy.mount(<PageAsyncSingleSelectTest queryOptions={oneOption} />);
+      open();
+      cy.get('#test').should('contain.text', 'Select value');
+    });
+
+    it('does not replace a value that is not in the list', () => {
+      cy.mount(<PageAsyncSingleSelectTest queryOptions={oneOption} isRequired defaultValue={7} />);
+      open();
+      cy.get('#test').should('contain.text', 'Option 7');
+    });
+  });
 });

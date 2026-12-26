@@ -75,14 +75,24 @@ export function PageFormAsyncSelect<
 
   const [frameworkTranslations] = useFrameworkTranslations();
 
+  // a reference, so a field that becomes optional is not loaded again and emptied
+  const required = useRef(isRequired);
+  required.current = isRequired;
+
   const queryHandler = useCallback(
     (page: number) => {
       setValue(name, undefined as PathValue<TFieldValues, TFieldName>);
       setLoadingError(undefined);
       return query(page)
         .then((result) => {
-          // the only choice is chosen, but it does not replace a value that is not in the list
-          if (result.total === 1 && result.values.length === 1 && !getValues(name)) {
+          // The only choice is filled in when the field must have a value and has none. An optional field
+          // stays empty: the user would save a value without having chosen it.
+          if (
+            required.current &&
+            result.total === 1 &&
+            result.values.length === 1 &&
+            !getValues(name)
+          ) {
             setValue(name, result.values[0] as PathValue<TFieldValues, TFieldName>);
           }
           return result;
@@ -96,7 +106,7 @@ export function PageFormAsyncSelect<
     },
     [frameworkTranslations.unknownError, getValues, name, query, setValue]
   );
-  const required = useRequiredValidationRule(props.label, props.isRequired);
+  const requiredRule = useRequiredValidationRule(props.label, props.isRequired);
 
   return (
     <Controller<TFieldValues, TFieldName>
@@ -135,7 +145,7 @@ export function PageFormAsyncSelect<
           </PageFormGroup>
         );
       }}
-      rules={{ required }}
+      rules={{ required: requiredRule }}
     />
   );
 }
@@ -188,8 +198,8 @@ export function AsyncSelect<SelectionType>(props: AsyncSelectProps<SelectionType
     return new AsyncSelectSelectOptionObject(props.value, valueToString);
   }, [props.value, valueToString]);
 
-  const hasValue = useRef(false);
-  hasValue.current = !!props.value;
+  const mayFillIn = useRef(false);
+  mayFillIn.current = !!props.isRequired && !props.value;
 
   const [options, setOptions] = useState<SelectOptionObject[] | null>(null);
   const [useSelectDialog, setUseSelectDialog] = useState(false);
@@ -203,7 +213,7 @@ export function AsyncSelect<SelectionType>(props: AsyncSelectProps<SelectionType
       setOptions([]);
       query(props.limit)
         .then((result) => {
-          if (result.total === 1 && result.values.length === 1 && !hasValue.current) {
+          if (result.total === 1 && result.values.length === 1 && mayFillIn.current) {
             onSelect(result.values[0]);
           }
           if (result.total > props.limit) {

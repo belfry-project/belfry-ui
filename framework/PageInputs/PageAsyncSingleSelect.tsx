@@ -67,6 +67,10 @@ export function PageAsyncSingleSelect<
   );
 
   const onSelect = useRef(props.onSelect).current;
+  // The only option is filled in when the field must have a value and has none, never by just opening the list.
+  const mayFillIn = useRef(false);
+  mayFillIn.current =
+    !!props.isRequired && (props.value === undefined || props.value === null || props.value === '');
 
   const activeAbortController = useRef<AbortController | null>(null);
   const queryHandler = useCallback(() => {
@@ -114,7 +118,12 @@ export function PageAsyncSingleSelect<
               if (lhs > rhs) return 1;
               return 0;
             });
-            if (!searchValue && result.remaining === 0 && newOptions.length === 1) {
+            if (
+              mayFillIn.current &&
+              !searchValue &&
+              result.remaining === 0 &&
+              newOptions.length === 1
+            ) {
               onSelect(newOptions[0].value);
             }
             setTotal(result.remaining + newOptions.length);
