@@ -1,4 +1,5 @@
 import { action, useVisualizationController } from '@patternfly/react-topology';
+import { t } from 'i18next';
 import { useCallback } from 'react';
 import { useAbortController } from '../../../../../../framework/hooks/useAbortController';
 import { parseVariableField } from '../../../../../../framework/utils/codeEditorUtils';
@@ -7,6 +8,7 @@ import { useDeleteRequest } from '../../../../../common/crud/useDeleteRequest';
 import { usePatchRequest } from '../../../../../common/crud/usePatchRequest';
 import { usePostRequest } from '../../../../../common/crud/usePostRequest';
 import { AwxItemsResponse } from '../../../../common/AwxItemsResponse';
+import { awxErrorAdapter } from '../../../../common/adapters/awxErrorAdapter';
 import { awxAPI } from '../../../../common/api/awx-utils';
 import { useAwxGetAllPages } from '../../../../common/useAwxGetAllPages';
 import { getAddedAndRemoved } from '../../../../common/util/getAddedAndRemoved';
@@ -78,6 +80,17 @@ export function useSaveVisualizer(templateId: string) {
     const editedApprovalNodes: GraphNode[] = [];
     const newNodes: GraphNode[] = [];
     const editedNodes: GraphNode[] = [];
+    const failedNodes: { node: GraphNode; error: unknown }[] = [];
+
+    /** Waits for all nodes and remembers the ones that could not be saved. */
+    async function collectFailures(nodes: GraphNode[], promises: Promise<unknown>[]) {
+      const results = await Promise.allSettled(promises);
+      results.forEach((result, index) => {
+        if (result.status === 'rejected') {
+          failedNodes.push({ node: nodes[index], error: result.reason });
+        }
+      });
+    }
 
     function setCreatedNodeId(node: GraphNode, newId: string) {
       const nodeData = node.getData() as GraphNodeData;
@@ -125,7 +138,7 @@ export function useSaveVisualizer(templateId: string) {
           setCreatedNodeId(node, workflowNode.id.toString());
         }
       });
-      await Promise.all(promises);
+      await collectFailures(approvalNodes, promises);
     }
 
     async function updateApprovalNodes(approvalNodes: GraphNode[]) {
@@ -171,7 +184,7 @@ export function useSaveVisualizer(templateId: string) {
           }
         }
       });
-      await Promise.all(promises);
+      await collectFailures(approvalNodes, promises);
     }
 
     async function createNewNodes(newNodes: GraphNode[]) {
@@ -227,11 +240,11 @@ export function useSaveVisualizer(templateId: string) {
         setValue('forks', launch_data?.forks, true);
         setValue('inventory', launch_data?.inventory?.id, true);
         setValue('job_slice_count', launch_data?.job_slice_count, true);
-        setValue('job_tags', launch_data?.job_tags?.map((tag) => tag.name).join(','), true);
+        setValue('job_tags', tagsToString(launch_data?.job_tags), true);
         setValue('job_type', launch_data?.job_type, true);
         setValue('limit', launch_data?.limit, true);
         setValue('scm_branch', launch_data?.scm_branch, true);
-        setValue('skip_tags', launch_data?.job_tags?.map((tag) => tag.name).join(','), true);
+        setValue('skip_tags', tagsToString(launch_data?.skip_tags), true);
         setValue('timeout', launch_data?.timeout, true);
         setValue('verbosity', launch_data?.verbosity, true);
 
@@ -263,11 +276,12 @@ export function useSaveVisualizer(templateId: string) {
         await processCredentials(newNodeId, launch_data);
         setCreatedNodeId(node, newNodeId.toString());
       });
-      await Promise.all(promises);
+      await collectFailures(newNodes, promises);
     }
 
     async function updateExistingNodes(editedNodes: GraphNode[]) {
-      await Promise.allSettled(
+      await collectFailures(
+        editedNodes,
         editedNodes.map(async (node) => {
           const updatedNodePayload: Partial<CreateWorkflowNodePayload> = {};
           const nodeData = node.getData() as GraphNodeData;
@@ -286,6 +300,7 @@ export function useSaveVisualizer(templateId: string) {
               const prompts = launch_data?.original?.launch_config;
               const promptMapper = {
                 diff_mode: prompts?.ask_diff_mode_on_launch,
+                extra_data: prompts?.ask_variables_on_launch,
                 execution_environment: prompts?.ask_execution_environment_on_launch,
                 forks: prompts?.ask_forks_on_launch,
                 inventory: prompts?.ask_inventory_on_launch,
@@ -321,11 +336,17 @@ export function useSaveVisualizer(templateId: string) {
           setValue('forks', launch_data?.forks, true);
           setValue('inventory', launch_data?.inventory?.id, true);
           setValue('job_slice_count', launch_data?.job_slice_count, true);
-          setValue('job_tags', launch_data?.job_tags?.map((tag) => tag).join(','), true);
           setValue('job_type', launch_data?.job_type, true);
           setValue('limit', launch_data?.limit, true);
           setValue('scm_branch', launch_data?.scm_branch, true);
-          setValue('skip_tags', launch_data?.job_tags?.map((tag) => tag).join(','), true);
+          // Tags the user removed are saved as empty, so they are set here and not with setValue.
+          const askedTags = launch_data?.original?.launch_config;
+          if (askedTags?.ask_tags_on_launch && launch_data?.job_tags) {
+            updatedNodePayload.job_tags = tagsToString(launch_data.job_tags);
+          }
+          if (askedTags?.ask_skip_tags_on_launch && launch_data?.skip_tags) {
+            updatedNodePayload.skip_tags = tagsToString(launch_data.skip_tags);
+          }
           setValue('timeout', launch_data?.timeout, true);
           setValue('verbosity', launch_data?.verbosity, true);
 
@@ -489,6 +510,19 @@ export function useSaveVisualizer(templateId: string) {
     await createNewNodes(newNodes);
     await updateApprovalNodes(editedApprovalNodes);
     await updateExistingNodes(editedNodes);
+    if (failedNodes.length > 0) {
+      // The changes stay in the editor so the user can correct them and save again.
+      throw new Error(
+        failedNodes
+          .map(({ node, error }) =>
+            t('The node "{{name}}" could not be saved: {{reason}}', {
+              name: getNodeName(node),
+              reason: getErrorReason(error),
+            })
+          )
+          .join('\n')
+      );
+    }
     graphNodes.forEach((node) => {
       const nodeState = node.getState<{ modified: boolean }>();
       const isDeleted = !node.isVisible();
@@ -596,6 +630,27 @@ export function useSaveVisualizer(templateId: string) {
     processLabels,
     workflowNodeRefresh,
   ]);
+}
+
+function getNodeName(node: GraphNode) {
+  const nodeData = node.getData();
+  return (
+    node.getLabel() ||
+    nodeData?.resource?.summary_fields?.unified_job_template?.name ||
+    node.getId()
+  );
+}
+
+function getErrorReason(error: unknown) {
+  const { genericErrors, fieldErrors } = awxErrorAdapter(error);
+  const messages = [...genericErrors, ...fieldErrors].map((err) => err.message).filter(Boolean);
+  if (messages.length > 0) return messages.join(' ');
+  return error instanceof Error ? error.message : String(error);
+}
+
+/** The tags of a prompt as the text the API takes: names separated by commas. */
+export function tagsToString(tags: { name: string }[] | undefined) {
+  return (tags ?? []).map((tag) => tag.name).join(',');
 }
 
 export function toKeyedObject(
