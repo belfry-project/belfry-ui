@@ -28,6 +28,14 @@ export function NodePromptsStep() {
     setStepData: React.Dispatch<SetStateAction<Record<string, object>>>;
   };
   const { reset } = useFormContext<WizardFormValues>();
+  // An earlier version saved the text "[object Object]" as tags. The user must correct it.
+  const validateTags = (tags: unknown) =>
+    Array.isArray(tags) &&
+    (tags as { name: string }[]).some((tag) => tag.name.includes('[object Object]'))
+      ? t(
+          'These tags contain the text "[object Object]", which an earlier version saved by mistake. Remove it or choose the right tags.'
+        )
+      : undefined;
   const promptForm = useWatch<{ prompt: PromptFormValues }>({ name: 'prompt' });
 
   const { launch_config: config, resource, prompt } = wizardData;
@@ -237,6 +245,7 @@ export function NodePromptsStep() {
             'Tags are useful when you have a large playbook, and you want to run a specific part of a play or task. Use commas to separate multiple tags. Refer to the documentation for details on the usage of tags.'
           )}
           name="prompt.job_tags"
+          validate={validateTags}
           placeholderText={t('Select or create job tags')}
           label={t('Job tags')}
           options={parseStringToTagArray(template?.job_tags) || []}
@@ -249,6 +258,7 @@ export function NodePromptsStep() {
             'Skip tags are useful when you have a large playbook, and you want to skip specific parts of a play or task. Use commas to separate multiple tags. Refer to the documentation for details on the usage of tags.'
           )}
           name="prompt.skip_tags"
+          validate={validateTags}
           placeholderText={t('Select or create skip tags')}
           label={t('Skip tags')}
           options={parseStringToTagArray(template?.skip_tags) || []}
