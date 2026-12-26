@@ -212,6 +212,8 @@ describe('WorkflowVisualizer', () => {
       { method: 'GET', url: '/api/v2/job_templates/*' },
       { fixture: 'jobTemplates.json' }
     );
+    // a template that asks for nothing
+    cy.intercept('GET', '/api/v2/job_templates/*/launch/', { survey_enabled: false, defaults: {} });
     cy.mount(<WorkflowVisualizer />);
     cy.get('[data-id="1510"] .pf-topology__node__action-icon').click();
     cy.get('li[data-cy="add-node-and-link"]').within(() => {
@@ -280,6 +282,8 @@ describe('Empty state', () => {
       { method: 'GET', url: '/api/v2/job_templates/*' },
       { fixture: 'jobTemplates.json' }
     );
+    // a template that asks for nothing
+    cy.intercept('GET', '/api/v2/job_templates/*/launch/', { survey_enabled: false, defaults: {} });
     cy.mount(<WorkflowVisualizer />, {
       path: '/templates/workflow-job-template/:id/visualizer',
       initialEntries: ['/templates/workflow-job-template/123/visualizer'],

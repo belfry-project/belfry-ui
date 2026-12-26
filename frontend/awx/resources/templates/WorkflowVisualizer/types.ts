@@ -20,13 +20,24 @@ import type { WorkflowJobTemplate } from '../../../interfaces/WorkflowJobTemplat
 import type { WorkflowNode } from '../../../interfaces/WorkflowNode';
 import { SummaryFieldInventory } from '../../../interfaces/summary-fields/summary-fields';
 import { InstanceGroup } from '../../../interfaces/InstanceGroup';
+import type { Survey } from '../../../interfaces/Survey';
 
 export type GraphNode = Node<NodeModel, GraphNodeData>;
 export type GraphNodeData = {
   resource: WorkflowNode;
   launch_data: PromptFormValues;
   survey_data: { [key: string]: string | string[] | { name: string }[] };
+  /** What the API answered for this step, kept while the step is edited. Not there for a new step. */
+  saved?: SavedStep;
+  /** The launch settings of the template of the step, when the user last edited it. */
+  launch_config?: LaunchConfiguration | null;
 };
+
+export interface SavedStep {
+  node: WorkflowNode;
+  /** The survey of the template, to know which answers are still the default. */
+  survey_spec?: Survey;
+}
 export interface CustomNodeProps extends WithSelectionProps {
   element: GraphElement<
     ElementModel,
@@ -175,6 +186,8 @@ export interface WizardFormValues {
   node_type: UnifiedJobType;
   node_status_type?: EdgeStatus;
   launch_config: LaunchConfiguration | null;
+  /** The template that launch_config and prompt belong to, see getTemplateKey. */
+  launch_template?: string;
   prompt: PromptFormValues;
   inventory?: Inventory;
   relatedJobTypeApiUrl?: string;

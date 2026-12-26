@@ -69,6 +69,7 @@ type Body = {
   job_tags?: string;
   skip_tags?: string;
   extra_data?: object;
+  [key: string]: unknown;
 };
 /** The body of the first request that starts with the given text. */
 function bodyOf(requests: string[], start: string) {
@@ -117,7 +118,9 @@ describe('useSaveVisualizer', () => {
   });
 
   it('empties the tags of an edited node when the user removed them', () => {
-    mountSaver([nodeModel('55', { job_tags: [], skip_tags: [] })]);
+    const model = nodeModel('55', { job_tags: [], skip_tags: [] });
+    Object.assign(model.data.resource, { job_tags: 'deploy', skip_tags: 'slow' });
+    mountSaver([model]);
     cy.then(() => save()).then(() => {
       const body = bodyOf(bodies, 'PATCH /workflow_job_template_nodes/55/');
       expect(body.job_tags).to.equal('');
@@ -140,7 +143,11 @@ describe('useSaveVisualizer', () => {
   });
 
   it('sends a saved password answer back as it came', () => {
-    const model = nodeModel('55', { job_tags: [], skip_tags: [] });
+    const model = nodeModel('55', {
+      job_tags: [],
+      skip_tags: [],
+      original: { launch_config: { ...asks, survey_enabled: true } },
+    });
     (model.data as { survey_data?: object }).survey_data = { secret: '$encrypted$', name: 'x' };
     mountSaver([model]);
     cy.then(() => save()).then(() => {
@@ -213,6 +220,131 @@ describe('useSaveVisualizer', () => {
         .getNodes()
         .map((n) => [n.getLabel(), n.getState<{ modified: boolean }>().modified]);
       expect(states).to.deep.include(['Broken node', true]);
+    });
+  });
+});
+
+describe('useSaveVisualizer: a step follows its template', () => {
+  let bodies: string[];
+  beforeEach(() => {
+    bodies = [];
+    cy.intercept({ method: /POST|PATCH/, url: '/api/v2/**' }, (req) => {
+      bodies.push(
+        `${req.method} ${req.url.replace(/.*\/api\/v2/, '')} ${JSON.stringify(req.body)}`
+      );
+      req.reply({ id: 55 });
+    });
+  });
+
+  const launch = {
+    ask_inventory_on_launch: true,
+    ask_execution_environment_on_launch: true,
+    ask_limit_on_launch: true,
+    ask_variables_on_launch: true,
+    defaults: {
+      inventory: { id: 1, name: 'Template inventory' },
+      execution_environment: { id: 9, name: 'Template EE' },
+      limit: 'web',
+      extra_vars: '',
+    },
+  };
+  const savedNode = {
+    inventory: 5,
+    execution_environment: 8,
+    limit: null,
+    extra_data: { a: 1 },
+    summary_fields: { inventory: { id: 5, name: 'Saved inventory' } },
+  };
+
+  function stepModel(launchData: object, saved: object = {}) {
+    const model = nodeModel('55', launchData);
+    const resource = model.data.resource;
+    const { summary_fields: summary, ...values } = savedNode;
+    Object.assign(resource, { ...values, ...saved });
+    Object.assign(resource.summary_fields, summary);
+    Object.assign(model.data, {
+      saved: { node: { ...resource, ...saved } },
+      launch_config: launch,
+    });
+    return model;
+  }
+  const patch = () => bodyOf(bodies, 'PATCH /workflow_job_template_nodes/55/');
+
+  it('saves an emptied inventory, execution environment and variables as empty', () => {
+    mountSaver([
+      stepModel({
+        inventory: null,
+        execution_environment: null,
+        extra_vars: '',
+        limit: 'web',
+        job_tags: [],
+        skip_tags: [],
+      }),
+    ]);
+    cy.then(() => save()).then(() => {
+      const body = patch();
+      expect(body.inventory).to.equal(null);
+      expect(body.execution_environment).to.equal(null);
+      expect(body.extra_data).to.deep.equal({});
+      expect(body).not.to.have.property('limit');
+    });
+  });
+
+  it('sends nothing for values that are still what the step holds', () => {
+    mountSaver([
+      stepModel({
+        inventory: { id: 5, name: 'Saved inventory' },
+        execution_environment: 8,
+        extra_vars: 'a: 1\n',
+        limit: 'web',
+        job_tags: [],
+        skip_tags: [],
+      }),
+    ]);
+    cy.then(() => save()).then(() => {
+      const body = patch();
+      ['inventory', 'execution_environment', 'extra_data', 'limit'].forEach((field) =>
+        expect(body).not.to.have.property(field)
+      );
+    });
+  });
+
+  it('keeps a value of an earlier edit that is not saved yet, also after a failed save', () => {
+    let calls = 0;
+    cy.intercept({ method: 'PATCH', url: '/api/v2/workflow_job_template_nodes/55/' }, (req) => {
+      bodies.push(JSON.stringify(req.body));
+      req.reply(++calls === 1 ? { statusCode: 400, body: { limit: ['no'] } } : { id: 55 });
+    });
+    mountSaver([
+      stepModel({
+        inventory: { id: 5, name: 'Saved inventory' },
+        execution_environment: 8,
+        extra_vars: 'a: 1\n',
+        limit: 'typed',
+        job_tags: [],
+        skip_tags: [],
+      }),
+    ]);
+    cy.then(() => save().catch(() => 'failed')).then(() => save());
+    cy.then(() => {
+      const patches = bodies.filter((b) => b.startsWith('{'));
+      expect(patches).to.have.length(2);
+      expect(JSON.parse(patches[1])).to.deep.equal(JSON.parse(patches[0]));
+      expect((JSON.parse(patches[0]) as Body).limit).to.equal('typed');
+    });
+  });
+
+  it('keeps the days of a management job', () => {
+    const model = nodeModel('55', {});
+    Object.assign(model.data.resource, { extra_data: { days: 45 } });
+    model.data.resource.summary_fields.unified_job_template = {
+      id: 12,
+      name: 'Cleanup',
+      unified_job_type: 'system_job',
+    };
+    mountSaver([model]);
+    cy.then(() => save()).then(() => {
+      expect(patch().extra_data).to.deep.equal({ days: 45 });
     });
   });
 });
