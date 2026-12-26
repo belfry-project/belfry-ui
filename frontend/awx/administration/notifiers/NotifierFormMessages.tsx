@@ -51,7 +51,11 @@ export function NotifierFormMessages(props: {
     setValue('messages', defaultMessages);
   }
 
-  if (customize_messages === true && type_changed === false) {
+  // The text of the defaults is the starting point of a new customization. A template that has
+  // custom messages already keeps what it has, also the messages that are empty.
+  const hasSavedMessages = !areMessagesEmpty(data as NotificationTemplate);
+
+  if (customize_messages === true && type_changed === false && !hasSavedMessages) {
     // For error.message
     if (hasMessages) {
       if (!data?.messages?.error?.message) {
