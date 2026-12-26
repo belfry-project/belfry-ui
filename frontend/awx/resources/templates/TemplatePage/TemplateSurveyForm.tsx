@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
@@ -98,6 +98,7 @@ export function TemplateSurveyForm(props: IProps) {
 
   if (mode === 'edit' && !question) return null;
 
+  const savedQuestion = question;
   const isMultiSelect = (type: string) => type === 'multiselect' || type === 'multiplechoice';
 
   const displayDuplicateError = (question: Spec, setError: (error: string) => void) => {
@@ -130,8 +131,8 @@ export function TemplateSurveyForm(props: IProps) {
     required: question ? question?.required : true,
     type: question?.type ?? 'text',
     variable: question?.variable || '',
-    min: question?.min || minDefault,
-    max: question?.max || maxDefault,
+    min: question?.min ?? minDefault,
+    max: question?.max ?? maxDefault,
     default: question?.default ?? '',
     choices: question?.choices ?? [],
     formattedChoices,
@@ -159,7 +160,12 @@ export function TemplateSurveyForm(props: IProps) {
       return;
     }
 
-    const defaultValue = newQuestion.default
+    // A default answer of 0 is an answer, only an empty field has no default.
+    const hasDefault =
+      newQuestion.default !== undefined &&
+      newQuestion.default !== null &&
+      newQuestion.default !== '';
+    const defaultValue = hasDefault
       ? newQuestion.type === 'integer'
         ? Number(newQuestion.default)
         : newQuestion.type === 'float'
@@ -167,9 +173,15 @@ export function TemplateSurveyForm(props: IProps) {
           : newQuestion?.default?.toString()
       : '';
 
+    // Questions with choices have no minimum and maximum, these stay as they were saved.
+    const keepsMinMax =
+      isMultiSelect(newQuestion.type) &&
+      (typeof savedQuestion?.min === 'number' || savedQuestion?.min === null)
+        ? savedQuestion
+        : undefined;
     let question: Spec = {
-      max: Number(newQuestion.max),
-      min: Number(newQuestion.min),
+      max: keepsMinMax ? keepsMinMax.max : Number(newQuestion.max),
+      min: keepsMinMax ? keepsMinMax.min : Number(newQuestion.min),
       new_question: newQuestion.new_question,
       type: newQuestion.type,
       default: defaultValue,
@@ -321,9 +333,15 @@ function SelectedAnswerType({ answer }: { answer: string }) {
 
   const { setValue, reset } = useFormContext();
 
+  // The minimum and maximum start over when the user chooses another answer type, not when the
+  // question is opened.
+  const previousAnswer = useRef(answer);
   useEffect(() => {
-    setValue('min', minDefault);
-    setValue('max', maxDefault);
+    if (previousAnswer.current !== answer) {
+      previousAnswer.current = answer;
+      setValue('min', minDefault);
+      setValue('max', maxDefault);
+    }
     reset(undefined, { keepValues: true, keepErrors: false });
   }, [answer, setValue, reset]);
 
