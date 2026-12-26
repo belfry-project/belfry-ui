@@ -17,7 +17,8 @@ export function DataEditor(props: {
   name: string;
   language: DataEditorLanguages;
   value: string;
-  onChange: (value: string) => void;
+  /** isUserEdit is false when the editor text was set from the value property, not typed. */
+  onChange: (value: string, isUserEdit: boolean) => void;
   setError: (error?: string) => void;
   isReadOnly?: boolean;
   className?: string;
@@ -64,6 +65,9 @@ export function DataEditor(props: {
     }
   }, [props.lineNumbers]);
 
+  // True while the text of the editor is set from the value property
+  const isSettingValue = useRef(false);
+
   // Hook up editor change event to call onChange
   useEffect(() => {
     const editor = editorRef?.current?.editor;
@@ -74,7 +78,7 @@ export function DataEditor(props: {
 
     const didChangeContentDisposable = model.onDidChangeContent(() => {
       const value = editor.getValue() ?? '';
-      onChange(value);
+      onChange(value, !isSettingValue.current);
       updateEditorHeight(value);
     });
     return () => didChangeContentDisposable.dispose();
@@ -85,7 +89,12 @@ export function DataEditor(props: {
     const editor = editorRef?.current?.editor;
     if (!editor) return;
     if (editor.getValue() === value) return;
-    editor.setValue(value);
+    isSettingValue.current = true;
+    try {
+      editor.setValue(value);
+    } finally {
+      isSettingValue.current = false;
+    }
     updateEditorHeight(value);
   }, [value, updateEditorHeight]);
 

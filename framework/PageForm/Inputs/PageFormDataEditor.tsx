@@ -121,8 +121,11 @@ export function PageFormDataEditor<
     [getValues, isArray, language, name, writeToClipboard]
   );
 
+  // A file that is dropped or uploaded replaces the text, this is a change of the user.
+  const acceptNextChange = useRef(false);
   const onDrop = useCallback(
     (contents: string) => {
+      acceptNextChange.current = true;
       setDataEditorValue(objectToString(valueToObject(contents, isArray), language));
     },
     [isArray, language]
@@ -143,8 +146,7 @@ export function PageFormDataEditor<
   }, [alertToaster, getValues, isArray, language, name, t]);
 
   useLayoutEffect(() => {
-    const value = objectToString(valueToObject(getValues(name), isArray), language);
-    setDataEditorValue(value);
+    setDataEditorValue(getEditorText(getValues(name), language, isArray));
   }, [getValues, isArray, language, name]);
 
   const {
@@ -165,7 +167,11 @@ export function PageFormDataEditor<
       control={control}
       shouldUnregister
       render={({ field: { value, name, onChange }, fieldState: { error } }) => {
-        function handleChange(stringValue: string) {
+        function handleChange(stringValue: string, isUserEdit: boolean) {
+          // Showing the value in the editor (when the form opens, or when the user switches
+          // between YAML and JSON) is not a change. The value stays exactly as it was.
+          if (!isUserEdit && !acceptNextChange.current) return;
+          acceptNextChange.current = false;
           try {
             const valueAsObject = valueToObject(stringValue, isArray);
             switch (valueFormat) {
@@ -173,7 +179,8 @@ export function PageFormDataEditor<
                 onChange(valueAsObject);
                 return;
               default:
-                onChange(objectToString(valueAsObject, valueFormat));
+                // The text is saved as the user typed it.
+                onChange(stringValue);
                 break;
             }
 
@@ -389,6 +396,33 @@ export function DataEditorActions(props: {
       </FlexItem>
     </Flex>
   );
+}
+
+/**
+ * The text shown in the editor. Text that is already in the language of the editor is shown as it
+ * is, with its comments and notation. Other text and objects are converted.
+ */
+export function getEditorText(
+  value: string | object | undefined | null,
+  language: DataEditorLanguages,
+  isArray?: boolean
+): string {
+  if (typeof value === 'string' && value.trim() !== '' && value.trim() !== '---') {
+    const isJson = isJsonObject(value);
+    if ((language === 'json' && isJson) || (language === 'yaml' && !isJson)) {
+      return value.trimEnd();
+    }
+  }
+  return objectToString(valueToObject(value, isArray), language);
+}
+
+function isJsonObject(value: string) {
+  try {
+    const parsed = JSON.parse(value) as unknown;
+    return typeof parsed === 'object' && parsed !== null;
+  } catch {
+    return false;
+  }
 }
 
 export function valueToObject(
