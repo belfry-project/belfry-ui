@@ -7,7 +7,7 @@ import {
   SelectVariant,
 } from '@patternfly/react-core/deprecated';
 import { SearchIcon, SyncAltIcon } from '@patternfly/react-icons';
-import { ReactElement, ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { ReactElement, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Controller, FieldPath, FieldValues, PathValue, useFormContext } from 'react-hook-form';
 import { getID, useID } from '../../hooks/useID';
 import { useFrameworkTranslations } from '../../useFrameworkTranslations';
@@ -67,6 +67,7 @@ export function PageFormAsyncSelect<
   const {
     control,
     setValue,
+    getValues,
     formState: { isSubmitting },
   } = useFormContext<TFieldValues>();
 
@@ -80,7 +81,8 @@ export function PageFormAsyncSelect<
       setLoadingError(undefined);
       return query(page)
         .then((result) => {
-          if (result.total === 1 && result.values.length === 1) {
+          // the only choice is chosen, but it does not replace a value that is not in the list
+          if (result.total === 1 && result.values.length === 1 && !getValues(name)) {
             setValue(name, result.values[0] as PathValue<TFieldValues, TFieldName>);
           }
           return result;
@@ -92,7 +94,7 @@ export function PageFormAsyncSelect<
           return { total: 0, values: [] };
         });
     },
-    [frameworkTranslations.unknownError, name, query, setValue]
+    [frameworkTranslations.unknownError, getValues, name, query, setValue]
   );
   const required = useRequiredValidationRule(props.label, props.isRequired);
 
@@ -186,6 +188,9 @@ export function AsyncSelect<SelectionType>(props: AsyncSelectProps<SelectionType
     return new AsyncSelectSelectOptionObject(props.value, valueToString);
   }, [props.value, valueToString]);
 
+  const hasValue = useRef(false);
+  hasValue.current = !!props.value;
+
   const [options, setOptions] = useState<SelectOptionObject[] | null>(null);
   const [useSelectDialog, setUseSelectDialog] = useState(false);
 
@@ -198,7 +203,7 @@ export function AsyncSelect<SelectionType>(props: AsyncSelectProps<SelectionType
       setOptions([]);
       query(props.limit)
         .then((result) => {
-          if (result.total === 1 && result.values.length === 1) {
+          if (result.total === 1 && result.values.length === 1 && !hasValue.current) {
             onSelect(result.values[0]);
           }
           if (result.total > props.limit) {

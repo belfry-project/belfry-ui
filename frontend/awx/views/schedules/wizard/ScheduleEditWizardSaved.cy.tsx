@@ -266,6 +266,64 @@ describe('ScheduleEditWizard keeps what is saved in the schedule', () => {
     });
   });
 
+  describe('questions the schedule has no answer to', () => {
+    const question = { required: false, question_description: '' };
+    const spec = [
+      ...surveySpec.spec,
+      { ...question, question_name: 'Text', variable: 'text_q', type: 'text', default: 'abc' },
+      { ...question, question_name: 'Int', variable: 'int_q', type: 'integer', default: 5 },
+      {
+        ...question,
+        question_name: 'Many',
+        variable: 'many_q',
+        type: 'multiselect',
+        choices: ['a', 'b', 'c'],
+        default: 'a\nc',
+      },
+    ];
+
+    function openSurvey() {
+      const sent = setup();
+      cy.intercept('GET', `/api/v2/job_templates/${ids.t}/survey_spec/`, { ...surveySpec, spec });
+      waitForPrompts();
+      next();
+      next();
+      cy.get('[data-cy="survey-text-q"]').should('have.value', 'abc');
+      return sent;
+    }
+    function save() {
+      next();
+      next();
+      next();
+      finish();
+      cy.wait(1500);
+    }
+
+    it('does not save the default answers of the template', () => {
+      const sent = openSurvey();
+      save();
+      cy.then(() => expect(patchBodies(sent)).to.deep.equal([]));
+    });
+
+    it('saves only the answer that the user changed', () => {
+      const sent = openSurvey();
+      cy.get('[data-cy="survey-text-q"]').clear().type('mine');
+      save();
+      cy.then(() =>
+        expect(patchBodies(sent)).to.deep.equal([
+          {
+            extra_data: {
+              app_env: 'prod',
+              secret: '$encrypted$',
+              myvar: 'keepme',
+              text_q: 'mine',
+            },
+          },
+        ])
+      );
+    });
+  });
+
   it('sends a new password answer when the user types one', () => {
     const sent = setup();
     waitForPrompts();

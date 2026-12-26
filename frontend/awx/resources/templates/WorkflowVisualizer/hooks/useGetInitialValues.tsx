@@ -10,7 +10,15 @@ import type { Label } from '../../../../interfaces/Label';
 import type { LaunchConfiguration } from '../../../../interfaces/LaunchConfiguration';
 import type { Survey } from '../../../../interfaces/Survey';
 import type { WorkflowNode } from '../../../../interfaces/WorkflowNode';
-import { EdgeStatus, GraphNode, NodeResource, PromptFormValues, WizardFormValues } from '../types';
+import {
+  AllResources,
+  EdgeStatus,
+  GraphNode,
+  NodeResource,
+  PromptFormValues,
+  UnifiedJobType,
+  WizardFormValues,
+} from '../types';
 import { getConvergenceType, getValueBasedOnJobType, shouldHideOtherStep } from '../wizard/helpers';
 import { jsonToYaml } from '../../../../../../framework/utils/codeEditorUtils';
 import { RESOURCE_TYPE } from '../constants';
@@ -70,6 +78,7 @@ export function useGetInitialValues(): (node: GraphNode) => Promise<WizardStepSt
   return useCallback(
     async (node: GraphNode): Promise<WizardStepState> => {
       const nodeTypeStep = nodeTypeStepDefaults(node);
+      nodeTypeStep.resource = await getFullResource(node, nodeTypeStep.resource);
       const nodeData = node.getData();
       const nodeId = node.getId();
       const isNewNode = nodeId.includes('unsavedNode');
@@ -148,7 +157,12 @@ export function useGetInitialValues(): (node: GraphNode) => Promise<WizardStepSt
       };
 
       return {
-        nodeTypeStep,
+        nodeTypeStep: {
+          ...nodeTypeStep,
+          // known from the start, so a quick "Next" does not skip the prompts or lose their values
+          launch_config: launch && (!hidePromptStep || launch.survey_enabled) ? launch : null,
+          ...(hidePromptStep ? {} : { prompt: nodePromptsValues }),
+        },
         ...(hidePromptStep ? {} : { nodePromptsStep: { prompt: nodePromptsValues } }),
         ...(hideSurveyStep ? {} : { survey: { survey: nodeData?.survey_data ?? surveyValues } }),
       };
@@ -197,6 +211,31 @@ export async function getLaunchData(node: GraphNode) {
     );
   } else if (unified_job_type === RESOURCE_TYPE.job) {
     return await requestGet<LaunchConfiguration>(awxAPI`/job_templates/${id.toString()}/launch/`);
+  }
+}
+
+const resourcePath: Partial<Record<UnifiedJobType, string>> = {
+  [RESOURCE_TYPE.job]: 'job_templates',
+  [RESOURCE_TYPE.workflow_job]: 'workflow_job_templates',
+  [RESOURCE_TYPE.project_update]: 'projects',
+  [RESOURCE_TYPE.inventory_update]: 'inventory_sources',
+  [RESOURCE_TYPE.system_job]: 'system_job_templates',
+};
+
+/**
+ * The step only holds a summary of its resource. The form needs the same object as when the user
+ * chooses it from the list, for example for the kind of a management job. Without the right to read
+ * the resource the summary is used.
+ */
+async function getFullResource(node: GraphNode, summary: WizardFormValues['resource']) {
+  const template = node.getData()?.resource?.summary_fields?.unified_job_template;
+  const path = template?.unified_job_type && resourcePath[template.unified_job_type];
+  if (!summary || !template || !path) return summary;
+  try {
+    const resource = await requestGet<AllResources>(awxAPI`/${path}/${template.id.toString()}/`);
+    return { ...summary, ...resource } as AllResources;
+  } catch {
+    return summary;
   }
 }
 
