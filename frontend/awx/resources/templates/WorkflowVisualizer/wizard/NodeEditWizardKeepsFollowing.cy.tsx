@@ -102,6 +102,7 @@ type Setup = {
   nodeLabels?: object[];
   nodeInstanceGroups?: object[];
   secondLaunch?: { [key: string]: unknown; delay?: number };
+  secondSurvey?: object;
   templateLabels?: object[];
   summary?: object;
 };
@@ -172,8 +173,21 @@ function mountStep(setup: Setup = {}) {
     const { delay, ...second } = setup.secondLaunch;
     cy.intercept('GET', awxAPI`/job_templates/102/launch/`, {
       delay: delay ?? 0,
-      body: { ...launch, ...askNone, ...second },
+      body: {
+        ...launch,
+        ...askNone,
+        ask_credential_on_launch: false,
+        ask_labels_on_launch: false,
+        ask_instance_groups_on_launch: false,
+        survey_enabled: false,
+        // the API leaves out the credentials and labels of a template that has none
+        defaults: { ...launch.defaults, credentials: undefined, labels: undefined },
+        ...second,
+      },
     });
+  }
+  if (setup.secondSurvey) {
+    cy.intercept('GET', awxAPI`/job_templates/102/survey_spec/`, setup.secondSurvey);
   }
 
   const viz = new Visualization();
@@ -404,6 +418,101 @@ describe('Editing a step that follows its template', () => {
       cy.then(() => save()).then(() => {
         const body = patchBody();
         expect(body).to.include({ unified_job_template: 102, limit: null, job_type: null });
+      });
+    });
+
+    describe('credentials, labels, instance groups and survey answers of the old template', () => {
+      const own = {
+        launch: {
+          ask_credential_on_launch: true,
+          ask_labels_on_launch: true,
+          ask_instance_groups_on_launch: true,
+        },
+        nodeCredentials: [{ id: 23, name: 'Vault one', credential_type: 3 }],
+        nodeLabels: [{ id: 32, name: 'Own label', organization: 1 }],
+        nodeInstanceGroups: [{ id: 41, name: 'Own group' }],
+      };
+      const expectRemoved = () => {
+        const removed = requests
+          .filter((r) => /\/(credentials|labels|instance_groups)\/$/.test(r.url))
+          .map((r) => [r.url.split('/')[3], r.body.id, r.body.disassociate])
+          .sort();
+        expect(removed).to.deep.equal([
+          ['credentials', 23, true],
+          ['instance_groups', 41, true],
+          ['labels', 32, true],
+        ]);
+      };
+      const chooseSecond = () =>
+        cy.selectDropdownOptionByResourceName('job-template-select', 'Second template');
+
+      it('are removed when the new template asks for them too', () => {
+        mountStep({
+          ...own,
+          secondLaunch: { ...own.launch },
+        });
+        chooseSecond();
+        finishAndSave().then(expectRemoved);
+      });
+
+      it('are removed when the user clicks Next at once', () => {
+        mountStep({ ...own, secondLaunch: { ...own.launch, delay: 1500 } });
+        chooseSecond();
+        finishAndSave().then(expectRemoved);
+      });
+
+      it('are removed when the new template asks for something else', () => {
+        mountStep({ ...own, secondLaunch: { ask_limit_on_launch: true } });
+        chooseSecond();
+        finishAndSave().then(expectRemoved);
+      });
+
+      it('are removed when the new template asks nothing', () => {
+        mountStep({ ...own, secondLaunch: {} });
+        chooseSecond();
+        cy.wait(500);
+        cy.clickButton(/^Next$/);
+        cy.clickButton(/^Finish$/);
+        cy.then(() => save()).then(expectRemoved);
+      });
+
+      const question = (variable: string, value: string) => ({
+        question_name: `Question ${variable}`,
+        question_description: '',
+        variable,
+        type: 'text',
+        required: false,
+        default: value,
+        min: 0,
+        max: 100,
+        choices: '',
+      });
+
+      it('an old answer is not used for a question with the same name, and a default is not saved', () => {
+        mountStep({
+          step: { extra_data: { both: 'old answer' } },
+          survey: { name: '', description: '', spec: [question('both', 'one')] },
+          secondLaunch: { ask_limit_on_launch: true, survey_enabled: true },
+          secondSurvey: {
+            name: '',
+            description: '',
+            spec: [question('both', 'two'), question('other', 'three')],
+          },
+        });
+        chooseSecond();
+        cy.wait(500);
+        cy.clickButton(/^Next$/);
+        cy.wait(500);
+        cy.clickButton(/^Next$/);
+        cy.get('#survey-both').should('have.value', 'two');
+        cy.get('#survey-other').should('have.value', 'three');
+        cy.get('#survey-other').clear();
+        cy.get('#survey-other').type('mine');
+        cy.clickButton(/^Next$/);
+        cy.clickButton(/^Finish$/);
+        cy.then(() => save()).then(() =>
+          expect(patchBody().extra_data).to.deep.equal({ other: 'mine' })
+        );
       });
     });
   });

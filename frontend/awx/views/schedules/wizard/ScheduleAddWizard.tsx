@@ -20,6 +20,7 @@ import { ScheduleSelectStep } from './ScheduleSelectStep';
 import { NodePromptsStep as SchedulePromptsStep } from '../../../resources/templates/WorkflowVisualizer/wizard/NodePromptsStep';
 import { WizardFormValues } from '../../../resources/templates/WorkflowVisualizer/types';
 import { shouldHideOtherStep } from '../../../resources/templates/WorkflowVisualizer/wizard/helpers';
+import { loadChosenTemplate } from '../../../resources/templates/WorkflowVisualizer/wizard/templateValues';
 import { useProcessSchedule } from '../hooks/useProcessSchedules';
 import { useNavigate } from 'react-router-dom';
 import { Schedule } from '../../../interfaces/Schedule';
@@ -87,6 +88,7 @@ export function ScheduleAddWizard(props: {
         };
         throw new RequestError('', '', 400, '', errors);
       }
+      throw error;
     }
   };
 
@@ -98,6 +100,7 @@ export function ScheduleAddWizard(props: {
         id: 'details',
         label: t('Details'),
         inputs: <ScheduleSelectStep {...props} />,
+        validate: (formData: Partial<ScheduleFormWizard>) => loadChosenTemplate(formData),
       },
       {
         id: 'promptStep',

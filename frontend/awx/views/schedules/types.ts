@@ -55,6 +55,8 @@ export interface ScheduleFormWizard {
   rules: RuleListItemType[];
   exceptions: RuleListItemType[] | [];
   launch_config: LaunchConfiguration | null;
+  /** The template the launch settings belong to */
+  launch_template?: string;
   prompt: PromptFormValues;
   schedule_days_to_keep: number;
   survey: { [key: string]: string };

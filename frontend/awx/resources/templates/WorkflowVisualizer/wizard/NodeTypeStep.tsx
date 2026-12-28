@@ -123,6 +123,9 @@ export function NodeTypeStep(props: { hasSourceNode?: boolean }) {
 
       launchConfigValue = {
         ...defaults,
+        // left out by the API when the template has none: without a list, the form keeps the old ones
+        credentials: defaults.credentials ?? [],
+        labels: defaults.labels ?? [],
         execution_environment: defaults.execution_environment?.id,
         inventory: inventory?.id ? inventory : null,
         job_tags: parseStringToTagArray(job_tags || ''),

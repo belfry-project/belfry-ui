@@ -60,7 +60,8 @@ export function NodePromptsStep() {
       isReadOnly: true,
     }));
     const defaultPromptValues = {
-      credentials: prompt?.credentials ?? defaults.credentials,
+      // the API leaves out the credentials and labels of a template that has none
+      credentials: prompt?.credentials ?? defaults.credentials ?? [],
       diff_mode: prompt?.diff_mode ?? defaults.diff_mode,
       execution_environment: prompt?.execution_environment ?? defaults.execution_environment?.id,
       extra_vars: prompt?.extra_vars ?? defaults.extra_vars,
@@ -70,7 +71,7 @@ export function NodePromptsStep() {
       job_slice_count: prompt?.job_slice_count ?? defaults.job_slice_count,
       job_tags: prompt?.job_tags ?? parseStringToTagArray(defaults.job_tags),
       job_type: prompt?.job_type ?? defaults.job_type,
-      labels: prompt?.labels ?? readOnlyLabels,
+      labels: prompt?.labels ?? readOnlyLabels ?? [],
       limit: prompt?.limit ?? defaults.limit,
       organization: prompt?.organization ?? organizationId,
       scm_branch: prompt?.scm_branch ?? defaults.scm_branch,

@@ -191,7 +191,8 @@ function parseVariables(text: string | undefined): { [key: string]: unknown } {
 
 /**
  * The variables of a saved step, or nothing when they did not change. The survey answers that are
- * still the default are not saved, so the step keeps following its template.
+ * still the default are not saved, so the step keeps following its template. `surveySpec` is the
+ * survey of the template the step has now.
  */
 export function getExtraDataToSave(args: {
   saved: WorkflowNode | undefined;
@@ -215,10 +216,10 @@ export function getExtraDataToSave(args: {
     variables = getSavedVariables(saved, launch, surveySpec);
   }
   const answers: { [key: string]: unknown } = launch.survey_enabled
-    ? // the survey of another template is not known here, so its answers are sent as they are
-      getSurveyAnswersOfUser(
-        templateChanged ? undefined : surveySpec?.spec,
-        saved?.extra_data,
+    ? getSurveyAnswersOfUser(
+        surveySpec?.spec,
+        // an answer that was saved for another template says nothing about this one
+        templateChanged ? undefined : saved?.extra_data,
         survey
       )
     : {};

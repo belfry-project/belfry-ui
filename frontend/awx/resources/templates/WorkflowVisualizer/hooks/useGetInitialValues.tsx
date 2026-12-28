@@ -157,7 +157,14 @@ export function useGetInitialValues(): (node: GraphNode) => Promise<WizardStepSt
           ...(hidePromptStep ? {} : { prompt: nodePromptsValues }),
         },
         ...(hidePromptStep ? {} : { nodePromptsStep: { prompt: nodePromptsValues } }),
-        ...(hideSurveyStep ? {} : { survey: { survey: nodeData?.survey_data ?? surveyValues } }),
+        ...(hideSurveyStep
+          ? {}
+          : {
+              survey: {
+                survey: nodeData?.survey_data ?? surveyValues,
+                survey_template: getTemplateKey(nodeTypeStep.resource),
+              },
+            }),
         surveySpec,
       };
     },
@@ -165,7 +172,7 @@ export function useGetInitialValues(): (node: GraphNode) => Promise<WizardStepSt
   );
 }
 
-async function getSurveySpec(template?: NodeResource) {
+export async function getSurveySpec(template?: Pick<NodeResource, 'id' | 'unified_job_type'>) {
   if (!template) return;
 
   if (template.unified_job_type === RESOURCE_TYPE.job) {
