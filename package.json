@@ -63,7 +63,7 @@
     "docker": "npm run build && npm run docker:build && npm run docker:run"
   },
   "dependencies": {
-    "@ansible/react-json-chart-builder": "2.0.1",
+    "@ansible/react-json-chart-builder": "3.0.0",
     "@babel/core": "7.29.13",
     "@babel/plugin-proposal-object-rest-spread": "7.20.7",
     "@babel/plugin-transform-class-properties": "7.29.7",
