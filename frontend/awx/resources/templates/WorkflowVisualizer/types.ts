@@ -26,17 +26,24 @@ export type GraphNode = Node<NodeModel, GraphNodeData>;
 export type GraphNodeData = {
   resource: WorkflowNode;
   launch_data: PromptFormValues;
-  survey_data: { [key: string]: string | string[] | { name: string }[] };
+  survey_data?: { [key: string]: string | string[] | { name: string }[] };
   /** What the API answered for this step, kept while the step is edited. Not there for a new step. */
   saved?: SavedStep;
   /** The launch settings of the template of the step, when the user last edited it. */
   launch_config?: LaunchConfiguration | null;
+  /** The survey of that template. */
+  survey_spec?: Survey;
 };
 
 export interface SavedStep {
   node: WorkflowNode;
   /** The survey of the template, to know which answers are still the default. */
   survey_spec?: Survey;
+  /** What is linked to the step. Removed when the user chooses another template. */
+  linked?: Pick<
+    NonNullable<PromptFormValues['original']>,
+    'credentials' | 'labels' | 'instance_groups'
+  >;
 }
 export interface CustomNodeProps extends WithSelectionProps {
   element: GraphElement<

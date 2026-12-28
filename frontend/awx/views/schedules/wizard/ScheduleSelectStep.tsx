@@ -6,10 +6,14 @@ import { ScheduleFormWizard, ScheduleResourceType, ScheduleResources } from '../
 import { Dispatch, SetStateAction, useEffect } from 'react';
 import { requestGet } from '../../../../common/crud/Data';
 import { InventorySource } from '../../../interfaces/InventorySource';
-import { PromptFormValues } from '../../../resources/templates/WorkflowVisualizer/types';
+import {
+  PromptFormValues,
+  WizardFormValues,
+} from '../../../resources/templates/WorkflowVisualizer/types';
 import { usePageWizard } from '../../../../../framework/PageWizard/PageWizardProvider';
 import { PageWizardStep } from '../../../../../framework';
 import { shouldHideOtherStep } from '../../../resources/templates/WorkflowVisualizer/wizard/helpers';
+import { getTemplateKey } from '../../../resources/templates/WorkflowVisualizer/wizard/templateValues';
 import { parseStringToTagArray } from '../../../resources/templates/JobTemplateFormHelpers';
 import { LaunchConfiguration } from '../../../interfaces/LaunchConfiguration';
 import { awxAPI } from '../../../common/api/awx-utils';
@@ -131,6 +135,7 @@ export function ScheduleSelectStep(props: {
     ) {
       return;
     }
+    let isOutdated = false;
     const setLaunchToWizardData = async () => {
       let endPoint = '';
       resource.type === 'job_template'
@@ -141,6 +146,9 @@ export function ScheduleSelectStep(props: {
       let launchConfigValue = {} as PromptFormValues;
 
       const launchConfigResults = await requestGet<LaunchConfiguration>(endPoint);
+      // the user chose another template, or left the step, before the answer came
+      if (isOutdated) return;
+      setValue('launch_template', getTemplateKey(resource as WizardFormValues['resource']));
 
       const {
         job_tags = '',
@@ -151,6 +159,9 @@ export function ScheduleSelectStep(props: {
 
       launchConfigValue = {
         ...defaults,
+        // left out by the API when the template has none: without a list, the form keeps the old ones
+        credentials: defaults.credentials ?? [],
+        labels: defaults.labels ?? [],
         instance_groups: defaults.instance_groups || [],
         execution_environment: defaults.execution_environment?.id,
         inventory: inventory?.id ? inventory : null,
@@ -164,6 +175,7 @@ export function ScheduleSelectStep(props: {
           ...prev,
           launch_config: launchConfigResults,
         }));
+        setValue('launch_config', launchConfigResults);
 
         if (stepData.promptStep && resource) {
           const { isDirty: isNodeTypeDirty } = getFieldState('schedule_type');
@@ -179,10 +191,14 @@ export function ScheduleSelectStep(props: {
         }
       } else {
         setWizardData((prev) => ({ ...prev, launch_config: null }));
+        setValue('launch_config', null);
       }
     };
 
     void setLaunchToWizardData();
+    return () => {
+      isOutdated = true;
+    };
   }, [
     allSteps,
     defaultValues,

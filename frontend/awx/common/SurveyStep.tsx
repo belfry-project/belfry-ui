@@ -52,13 +52,22 @@ export function SurveyStep({
     awxAPI`/${jobType ?? 'job_templates'}/${id}/survey_spec/`
   );
 
+  // The answers belong to one template. A question of another template can have the same variable.
+  const surveyTemplate = `${jobType ?? 'job_templates'}/${id}`;
+
   useEffect(() => {
     const survey: { [key: string]: string | string[] | number } = {};
-    const surveyStep = stepData.survey as {
-      survey: {
-        [key: string]: string | number | string[];
-      };
-    };
+    let surveyStep = stepData.survey as
+      | {
+          survey: {
+            [key: string]: string | number | string[];
+          };
+          survey_template?: string;
+        }
+      | undefined;
+    if (surveyStep?.survey_template && surveyStep.survey_template !== surveyTemplate) {
+      surveyStep = undefined;
+    }
 
     survey_spec?.spec?.forEach((obj: Spec) => {
       const surveyVariable = surveyStep?.survey?.[obj?.variable];
@@ -78,8 +87,8 @@ export function SurveyStep({
       survey[obj.variable] = obj.default;
     });
 
-    reset({ survey });
-  }, [survey_spec, reset, stepData]);
+    reset({ survey, survey_template: surveyTemplate });
+  }, [survey_spec, reset, stepData, surveyTemplate]);
 
   const getChoices = (name: string): PageSelectOption<string>[] => {
     const choices: PageSelectOption<string>[] = [];

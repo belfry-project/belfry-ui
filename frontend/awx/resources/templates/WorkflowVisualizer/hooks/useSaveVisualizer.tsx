@@ -14,6 +14,7 @@ import { useAwxGetAllPages } from '../../../../common/useAwxGetAllPages';
 import { getAddedAndRemoved } from '../../../../common/util/getAddedAndRemoved';
 import { InstanceGroup } from '../../../../interfaces/InstanceGroup';
 import { Label } from '../../../../interfaces/Label';
+import type { LaunchConfiguration } from '../../../../interfaces/LaunchConfiguration';
 import { Organization } from '../../../../interfaces/Organization';
 import { WorkflowNode } from '../../../../interfaces/WorkflowNode';
 import { RESOURCE_TYPE, START_NODE_ID } from '../constants';
@@ -23,7 +24,7 @@ import {
   getFieldsToSave,
   getInitialPrompt,
 } from './stepValues';
-import { ControllerState, EdgeStatus, GraphNode, GraphNodeData } from '../types';
+import { ControllerState, EdgeStatus, GraphNode, GraphNodeData, SavedStep } from '../types';
 
 interface WorkflowApprovalNode {
   name: string;
@@ -339,7 +340,7 @@ export function useSaveVisualizer(templateId: string) {
                 initial,
                 prompt: launch_data,
                 survey: survey_data,
-                surveySpec,
+                surveySpec: templateChanged ? nodeData.survey_spec : surveySpec,
                 launch,
                 templateChanged,
               });
@@ -352,9 +353,12 @@ export function useSaveVisualizer(templateId: string) {
             updatedNodePayload.extra_data = { days: resource.extra_data.days };
           }
 
-          await processLabels(nodeId, launch_data);
-          await processInstanceGroups(nodeId, launch_data);
-          await processCredentials(nodeId, launch_data);
+          const linkedData = templateChanged
+            ? getLinkedDataOfNewTemplate(launch_data, launch, nodeData.saved?.linked)
+            : launch_data;
+          await processLabels(nodeId, linkedData);
+          await processInstanceGroups(nodeId, linkedData);
+          await processCredentials(nodeId, linkedData);
           const answer = await patchWorkflowNode(
             awxAPI`/workflow_job_template_nodes/${nodeId}/`,
             updatedNodePayload,
@@ -364,7 +368,13 @@ export function useSaveVisualizer(templateId: string) {
           if (answer?.id) {
             const latest = node.getData() as GraphNodeData;
             action(() =>
-              node.setData({ ...latest, saved: { node: answer, survey_spec: surveySpec } })
+              node.setData({
+                ...latest,
+                saved: {
+                  node: answer,
+                  survey_spec: templateChanged ? nodeData.survey_spec : surveySpec,
+                },
+              })
             )();
           }
         })
@@ -669,6 +679,25 @@ export function toKeyedObject(
 async function getDefaultOrganization(): Promise<number> {
   const itemsResponse = await requestGet<AwxItemsResponse<Organization>>(awxAPI`/organizations/`);
   return itemsResponse.results[0].id || 1;
+}
+
+/**
+ * The credentials, labels and instance groups of a step that got another template: what the user
+ * chose for the new template, and nothing for what it does not ask for. What was linked to the step
+ * before is removed. The API leaves out the credentials and labels of a template that has none.
+ */
+function getLinkedDataOfNewTemplate(
+  launchData: GraphNodeData['launch_data'] | undefined,
+  launch: LaunchConfiguration | null | undefined,
+  linked: SavedStep['linked']
+) {
+  return {
+    ...launchData,
+    credentials: (launch?.ask_credential_on_launch && launchData?.credentials) || [],
+    labels: (launch?.ask_labels_on_launch && launchData?.labels) || [],
+    instance_groups: (launch?.ask_instance_groups_on_launch && launchData?.instance_groups) || [],
+    original: { ...linked, launch_config: launch ?? undefined },
+  } as GraphNodeData['launch_data'];
 }
 
 const useProcessLabels = () => {

@@ -36,7 +36,7 @@ interface NewGraphNode extends NodeModel {
       };
     };
     launch_data: PromptFormValues;
-    survey_data: { [key: string]: string | string[] };
+    survey_data?: { [key: string]: string | string[] };
   };
 }
 export function NodeAddWizard() {
@@ -190,7 +190,8 @@ export function NodeAddWizard() {
           },
         },
         launch_data: promptValues,
-        survey_data: survey,
+        // going back and choosing a template without a survey leaves the old answers in the form
+        survey_data: launch_config?.survey_enabled ? survey : undefined,
       },
     };
     if (node_convergence === 'all') {

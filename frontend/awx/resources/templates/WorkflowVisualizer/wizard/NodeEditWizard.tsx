@@ -7,6 +7,7 @@ import { awxErrorAdapter } from '../../../../common/adapters/awxErrorAdapter';
 import type { Survey } from '../../../../interfaces/Survey';
 import { RESOURCE_TYPE } from '../constants';
 import { useCloseSidebar, useGetInitialValues } from '../hooks';
+import { getSurveySpec } from '../hooks/useGetInitialValues';
 import type { GraphNode, GraphNodeData, PromptFormValues, WizardFormValues } from '../types';
 import { NodePromptsStep } from './NodePromptsStep';
 import { NodeReviewStep } from './NodeReviewStep';
@@ -19,7 +20,7 @@ import {
   replaceIdentifier,
   shouldHideOtherStep,
 } from './helpers';
-import { loadChosenTemplate } from './templateValues';
+import { getTemplateKey, loadChosenTemplate } from './templateValues';
 
 type StepContent = Partial<WizardFormValues> | { prompt: Partial<PromptFormValues> };
 type StepName = 'nodeTypeStep' | 'nodePromptsStep';
@@ -143,6 +144,8 @@ export function NodeEditWizard({ node }: { node: GraphNode }) {
     const isNewStep = node.getId().includes('unsavedNode');
     const surveySpec = (initialValues as { surveySpec?: Survey }).surveySpec;
     const nodeOriginalResources = initialValues?.nodePromptsStep?.prompt?.original;
+    const initialTemplate = (initialValues?.nodeTypeStep as Partial<WizardFormValues>)
+      ?.launch_template;
 
     const {
       approval_name,
@@ -177,6 +180,14 @@ export function NodeEditWizard({ node }: { node: GraphNode }) {
       }
     }
 
+    let chosenSurveySpec: Survey | undefined;
+    if (launch_config?.survey_enabled) {
+      chosenSurveySpec =
+        getTemplateKey(resource) === initialTemplate
+          ? surveySpec
+          : await getSurveySpec({ id: Number(resource?.id), unified_job_type: node_type });
+    }
+
     const nodeName = getValueBasedOnJobType(node_type, resource?.name || '', approval_name);
     const nodeIdentifier = replaceIdentifier(nodeData.resource.identifier, node_alias);
     const nodeToEdit: GraphNodeData = {
@@ -204,12 +215,17 @@ export function NodeEditWizard({ node }: { node: GraphNode }) {
         },
       },
       launch_data: promptValues,
-      survey_data: survey,
+      survey_data: launch_config?.survey_enabled ? survey : undefined,
       // Kept from the first edit on: later edits are compared with what the API holds.
-      saved:
-        nodeData.saved ??
-        (isNewStep ? undefined : { node: nodeData.resource, survey_spec: surveySpec }),
+      saved: isNewStep
+        ? undefined
+        : {
+            node: nodeData.saved?.node ?? nodeData.resource,
+            survey_spec: nodeData.saved ? nodeData.saved.survey_spec : surveySpec,
+            linked: nodeData.saved?.linked ?? nodeOriginalResources,
+          },
       launch_config,
+      survey_spec: chosenSurveySpec,
     };
 
     if (node_type !== RESOURCE_TYPE.workflow_approval) {
